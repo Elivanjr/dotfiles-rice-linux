@@ -12,6 +12,10 @@ output_path = "/tmp/hypr-workspace-colors.json"
 input_path = "~/.config/matugen/templates/hyprland-colors.lua"
 output_path = "/tmp/hypr-workspace-colors.lua"
 
+[templates.kitty]
+input_path = "~/.config/matugen/templates/kitty.conf"
+output_path = "/tmp/hypr-workspace-kitty.conf"
+
 [templates.vscode-raw]
 input_path = "~/.config/matugen/templates/vscode-colors"
 output_path = "/tmp/hypr-workspace-vscode-colors"
