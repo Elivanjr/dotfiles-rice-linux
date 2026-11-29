@@ -11,6 +11,7 @@ CONFIG="$BASE_DIR/workspace-matugen.toml"
 CACHE_DIR="$HOME/.cache/hypr/workspace-themes/${1:-dark}"
 OUTPUT="/tmp/hypr-workspace-colors.json"
 HYPR_OUTPUT="/tmp/hypr-workspace-colors.lua"
+KITTY_OUTPUT="/tmp/hypr-workspace-kitty.conf"
 VSCODE_OUTPUT="/tmp/hypr-workspace-vscode-colors"
 VSCODE_JSON_OUTPUT="/tmp/hypr-workspace-vscode-colors.json"
 MODE="${1:-dark}"
@@ -41,11 +42,13 @@ for workspace in "${!WALLPAPERS[@]}"; do
 	wallpaper="$WALL_DIR/${WALLPAPERS[$workspace]}"
 	cache="$CACHE_DIR/$workspace.json"
 	hypr_cache="$CACHE_DIR/$workspace.lua"
+	kitty_cache="$CACHE_DIR/$workspace.kitty.conf"
 	vscode_cache="$CACHE_DIR/$workspace.vscode-colors"
 	vscode_json_cache="$CACHE_DIR/$workspace.vscode-colors.json"
 
-	if [[ -f "$cache" && -f "$hypr_cache" && -f "$vscode_cache" && -f "$vscode_json_cache" \
+	if [[ -f "$cache" && -f "$hypr_cache" && -f "$kitty_cache" && -f "$vscode_cache" && -f "$vscode_json_cache" \
 		&& "$cache" -nt "$wallpaper" && "$hypr_cache" -nt "$wallpaper" \
+		&& "$kitty_cache" -nt "$wallpaper" \
 		&& "$vscode_cache" -nt "$wallpaper" && "$vscode_json_cache" -nt "$wallpaper" ]]; then
 		echo "workspace $workspace: cache já atual"
 		continue
@@ -60,6 +63,7 @@ for workspace in "${!WALLPAPERS[@]}"; do
 	matugen image "$wallpaper" --mode "$MODE" --config "$CONFIG" --quiet
 	cp "$OUTPUT" "$cache"
 	cp "$HYPR_OUTPUT" "$hypr_cache"
+	cp "$KITTY_OUTPUT" "$kitty_cache"
 	cp "$VSCODE_OUTPUT" "$vscode_cache"
 	cp "$VSCODE_JSON_OUTPUT" "$vscode_json_cache"
 done
