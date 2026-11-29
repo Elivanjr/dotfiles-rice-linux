@@ -7,6 +7,7 @@ local cache_root = home .. "/.cache/hypr/workspace-themes/"
 local generated_colors = home .. "/.local/state/quickshell/generated/colors.json"
 local mode_file = home .. "/.local/state/quickshell/theme-mode"
 local vscode_cache_dir = home .. "/.cache/matugen"
+local kitty_colors = home .. "/.config/kitty/colors.conf"
 
 local wallpapers = {
 	[1] = "aestheric2.jpg",
@@ -122,10 +123,12 @@ local function apply_workspace_theme(workspace)
 	last_workspace = workspace.id
 	local wallpaper = wallpaper_dir .. filename
 	local cache_path = cache_root .. current_mode() .. "/" .. workspace.id .. ".lua"
+	local kitty_cache_path = cache_root .. current_mode() .. "/" .. workspace.id .. ".kitty.conf"
 	local wallpaper_q = shell_quote(wallpaper)
 	local cache_q = shell_quote(cache_root)
 	local generated_q = shell_quote(generated_colors)
 	local mode_q = shell_quote(mode_file)
+	local kitty_q = shell_quote(kitty_colors)
 
 	apply_cached_borders(cache_path)
 
@@ -152,6 +155,18 @@ local function apply_workspace_theme(workspace)
 			.. generated_q
 			.. ".tmp "
 			.. generated_q
+			.. " && mkdir -p "
+			.. shell_quote(home .. "/.config/kitty")
+			.. " && cp "
+			.. shell_quote(kitty_cache_path)
+			.. " "
+			.. kitty_q
+			.. ".tmp"
+			.. " && mv "
+			.. kitty_q
+			.. ".tmp "
+			.. kitty_q
+			.. " && (pkill -SIGUSR1 -x kitty >/dev/null 2>&1 || true)"
 
 	if vscode_is_open() then
 		command = command .. vscode_sync_command(workspace)
