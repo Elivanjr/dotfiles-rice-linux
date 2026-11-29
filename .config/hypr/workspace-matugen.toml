@@ -1,0 +1,21 @@
+# Configuração mínima usada apenas para pré-gerar paletas do QuickShell
+# e as cores das bordas do Hyprland.
+
+[config]
+source_color_index = 0
+
+[templates.quickshell]
+input_path = "~/.config/matugen/templates/matugen-quickshell.json"
+output_path = "/tmp/hypr-workspace-colors.json"
+
+[templates.hyprland]
+input_path = "~/.config/matugen/templates/hyprland-colors.lua"
+output_path = "/tmp/hypr-workspace-colors.lua"
+
+[templates.vscode-raw]
+input_path = "~/.config/matugen/templates/vscode-colors"
+output_path = "/tmp/hypr-workspace-vscode-colors"
+
+[templates.vscode-json]
+input_path = "~/.config/matugen/templates/vscode-colors.json"
+output_path = "/tmp/hypr-workspace-vscode-colors.json"
