@@ -24,6 +24,10 @@ Scope {
     id: wifiModule
     settings: self
   }
+  readonly property DefaultAppsSettings defaultApps: DefaultAppsSettings {
+    settings: self
+    phone: self.phone
+  }
 
   // item da view registrado por ela mesma (Binding em SettingsView.qml)
   property var setListRef: null
@@ -51,7 +55,7 @@ Scope {
 
   property string avatarReturn: "info"
 
-  readonly property var setOrder: ["wifi", "bluetooth", "battery", "theme", "screens", "location", "lang", "about"]
+  readonly property var setOrder: ["wifi", "bluetooth", "defaultapps", "battery", "theme", "screens", "location", "lang", "about"]
 
   // salvos em disco
   property alias hotspotSsid: hotspotModule.ssid
@@ -200,7 +204,7 @@ Scope {
   // ---------------- textos ----------------
 
   readonly property var setTitles: ({
-    home: "Configurações", wifi: "Wi-Fi", bluetooth: "Bluetooth", battery: "Bateria",
+    home: "Configurações", wifi: "Wi-Fi", bluetooth: "Bluetooth", defaultapps: "Apps Padrão", battery: "Bateria",
     theme: "Temas", screens: "Telas", location: "Local", lang: "Idioma e Teclado",
     locales: "Idioma", celularbg: "Wallpaper", about: "Sobre o Notebook"
   })
@@ -209,6 +213,7 @@ Scope {
     home: "Escolha uma seção",
     wifi: "Redes e compartilhar internet",
     bluetooth: "Dispositivos próximos",
+    defaultapps: "Aplicativo padrão por formato de arquivo",
     battery: "Carga e modo de energia",
     theme: "Só afeta o celular",
     screens: "Telas e compartilhamento",
@@ -274,6 +279,7 @@ Scope {
     if (p === "home") {
       R.push({ k: "go:wifi",      t: "Wi-Fi",            d: setWifiSummary,    kind: "nav", icon: "wifi",     ic: "#4a9fe0" });
       R.push({ k: "go:bluetooth", t: "Bluetooth",        d: setBtSummary,      kind: "nav", icon: "bluetooth", ic: "#4f7be0" });
+      R.push({ k: "go:defaultapps", t: "Apps Padrão", d: "Aplicativos por formato de arquivo", kind: "nav", icon: "file", ic: "#d9608f" });
       R.push({ k: "go:battery",   t: "Bateria",          d: setBatSummary,     kind: "nav", icon: "battery",  ic: "#5fae6a" });
       R.push({ k: "go:theme",     t: "Temas",            d: phone.themeDark ? "Escuro" : "Claro", kind: "nav", icon: "moon", ic: "#8a6fd6" });
       R.push({ k: "go:screens",   t: "Telas",            d: setScreensSummary, kind: "nav", icon: "monitor",  ic: "#e08a3c" });
@@ -444,6 +450,9 @@ Scope {
 
       if (setLocales.length === 0)
         R.push({ k: "info", t: "Nenhum idioma encontrado", d: "Gere locales em /etc/locale.gen", kind: "info" });
+    } else if (p === "defaultapps" || p === "defaultapps-mimes" || p === "defaultapps-apps") {
+      for (const row of defaultApps.rows)
+        R.push(row);
     } else if (p === "about") {
       const a = setAbout;
       const add = (t, d) => {
@@ -518,7 +527,9 @@ Scope {
     const r = setCurRow;
     const o = [];
 
-    if (setPage === "wifi") {
+    if (setPage.indexOf("defaultapps") === 0) {
+      o.push({ k: "refresh", t: "Atualizar aplicativos" });
+    } else if (setPage === "wifi") {
       o.push({ k: "refresh", t: "Atualizar redes" });
 
       if (r && r.k.indexOf("net:") === 0 && setNets[parseInt(r.k.slice(4))] && setNets[parseInt(r.k.slice(4))].saved)
@@ -612,6 +623,11 @@ Scope {
   }
 
   function setBack() {
+    if (setPage.indexOf("defaultapps") === 0) {
+      defaultApps.back();
+      return;
+    }
+
     if (setCardOn) {
       setCardClose();
       return;
@@ -727,6 +743,11 @@ Scope {
   `
 
   function setRefresh(first) {
+    if (setPage.indexOf("defaultapps") === 0) {
+      defaultApps.refresh();
+      return;
+    }
+
     if (setInfoProc.running)
       return;
 
@@ -788,7 +809,7 @@ Scope {
       setPut("setNets", result.networks);
     } else if (page === "bluetooth") {
       const result = bluetooth.parseScan(text);
-      bluetooth.power = result.powered;
+      bluetooth.powered = result.powered;
       setPut("setBtDevs", result.devices);
     } else if (page === "battery") {
       const kv = setKv(text);
@@ -951,6 +972,11 @@ Scope {
       return;
 
     const k = r.k;
+
+    if (k.indexOf("defaults:") === 0) {
+      defaultApps.activate(r);
+      return;
+    }
 
     if (k.indexOf("go:") === 0) {
       setGo(k.slice(3));

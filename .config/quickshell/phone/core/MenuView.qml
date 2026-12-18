@@ -11,9 +11,11 @@ ViewBase {
 
   // título: app selecionado (ou busca)
   Text {
-    x: s(10)
+    id: menuTitle
+    visible: phone.menu.faizPhase === ""
+    x: s(18)
     y: s(46) - height / 2
-    width: s(260)
+    width: s(244)
 
     elide: Text.ElideRight
 
@@ -21,13 +23,32 @@ ViewBase {
       ? phone.menu.selectedName
       : phone.menu.query + "_"
 
-    color: phone.pink
     font.family: phone.fontUi
     font.pixelSize: s(21)
+    color: titlePulseColor
+    transform: Scale { id: titlePulseScale; origin.x: menuTitle.width / 2; origin.y: menuTitle.height / 2 }
+  }
+
+  property color titlePulseColor: phone.pink
+
+  SequentialAnimation {
+    id: titlePulse
+    running: false
+    ParallelAnimation {
+      NumberAnimation { target: titlePulseScale; property: "xScale"; to: 1.22; duration: 75 }
+      NumberAnimation { target: titlePulseScale; property: "yScale"; to: 1.22; duration: 75 }
+      ColorAnimation { target: menuView; property: "titlePulseColor"; to: phone.ring; duration: 75 }
+    }
+    ParallelAnimation {
+      NumberAnimation { target: titlePulseScale; property: "xScale"; to: 1; duration: 75 }
+      NumberAnimation { target: titlePulseScale; property: "yScale"; to: 1; duration: 75 }
+      ColorAnimation { target: menuView; property: "titlePulseColor"; to: phone.pink; duration: 75 }
+    }
   }
 
   // roda do mouse troca de linha
   MouseArea {
+    visible: phone.menu.faizPhase === ""
     x: 0
     y: s(60)
     width: lcd.width
@@ -43,7 +64,7 @@ ViewBase {
   // grade 4x4
   Repeater {
     model:
-      phone.menu.menuItems.slice(
+      phone.menu.faizPhase !== "" || phone.menu.webSearch ? [] : phone.menu.menuItems.slice(
         phone.menu.page * phone.menu.perPage,
         phone.menu.page * phone.menu.perPage + phone.menu.perPage
       )
@@ -149,9 +170,109 @@ ViewBase {
     }
   }
 
+  // busca na web: "google gatos", "yt lofi", "bing clima"
+  Item {
+    visible: phone.menu.faizPhase === "" && phone.menu.webSearch !== null
+    anchors.fill: parent
+
+    Rectangle {
+      x: s(10)
+      y: s(80)
+
+      width: s(260)
+      height: s(112)
+
+      radius: s(6)
+
+      color: phone.ov(0.06)
+
+      border.width: 1
+      border.color: phone.menu.webSearch && phone.menu.webSearch.ready
+        ? phone.pink
+        : phone.hair
+
+      Text {
+        x: s(12)
+        y: s(10)
+
+        text: phone.menu.webSearch
+          ? "Pesquisar no " + phone.menu.webSearch.engine
+          : ""
+
+        color: phone.pink
+
+        font.family: phone.fontUi
+        font.bold: true
+        font.pixelSize: s(13)
+      }
+
+      Text {
+        x: s(12)
+        y: s(32)
+
+        width: parent.width - s(24)
+        height: s(52)
+
+        verticalAlignment: Text.AlignTop
+        wrapMode: Text.Wrap
+        maximumLineCount: 3
+        elide: Text.ElideRight
+
+        text: phone.menu.webSearch && phone.menu.webSearch.ready
+          ? phone.menu.webSearch.term
+          : "Digite o que pesquisar…"
+
+        color: phone.menu.webSearch && phone.menu.webSearch.ready
+          ? phone.txt
+          : phone.txtMuted
+
+        font.family: phone.fontUi
+        font.pixelSize: s(16)
+      }
+
+      Text {
+        x: s(12)
+        y: parent.height - s(22)
+
+        text: phone.menu.webSearch && phone.menu.webSearch.ready
+          ? "Enter abre no navegador"
+          : ""
+
+        color: phone.txtMuted
+
+        font.family: phone.fontUi
+        font.pixelSize: s(10.5)
+      }
+
+      MouseArea {
+        anchors.fill: parent
+
+        cursorShape: Qt.PointingHandCursor
+
+        onClicked: phone.menu.openWeb()
+      }
+    }
+
+    Text {
+      x: s(10)
+      y: s(204)
+
+      width: s(260)
+
+      wrapMode: Text.Wrap
+
+      text: "Atalhos: " + phone.menu.webHint
+
+      color: phone.txtMuted
+
+      font.family: phone.fontUi
+      font.pixelSize: s(10.5)
+    }
+  }
+
   // bolinhas de página
   Row {
-    visible: phone.menu.pageCount > 1
+    visible: phone.menu.faizPhase === "" && phone.menu.pageCount > 1
 
     x: (lcd.width - width) / 2
     y: s(292) - height / 2
@@ -173,7 +294,7 @@ ViewBase {
   }
 
   Text {
-    visible: phone.menu.menuItems.length === 0
+    visible: phone.menu.faizPhase === "" && phone.menu.menuItems.length === 0 && !phone.menu.webSearch
     anchors.horizontalCenter: parent.horizontalCenter
     y: s(150)
 
@@ -182,4 +303,97 @@ ViewBase {
     font.family: phone.fontUi
     font.pixelSize: s(14)
   }
+
+  // FAIZ ANIMATION VIEW 555 — BEGIN
+  Item {
+    id: faizOverlay
+    visible: phone.menu.faizPhase !== ""
+    anchors.fill: parent
+    z: 1000
+
+    Rectangle {
+      anchors.fill: parent
+      color: phone.cPop
+    }
+
+    MouseArea {
+      anchors.fill: parent
+      acceptedButtons: Qt.AllButtons
+      onClicked: function (mouse) { mouse.accepted = true; }
+      onPressed: function (mouse) { mouse.accepted = true; }
+      onWheel: function (wheel) { wheel.accepted = true; }
+    }
+
+    Column {
+      anchors.centerIn: parent
+      spacing: s(4)
+      visible: phone.menu.faizPhase === "standby"
+
+      Text {
+        width: s(260)
+        horizontalAlignment: Text.AlignHCenter
+        text: "555"
+        color: phone.pink
+        font.family: phone.fontUi
+        font.bold: true
+        font.pixelSize: s(54)
+      }
+
+      Text {
+        width: s(260)
+        horizontalAlignment: Text.AlignHCenter
+        text: "standing by"
+        color: phone.txt
+        font.family: phone.fontUi
+        font.pixelSize: s(16)
+        font.letterSpacing: s(2)
+      }
+    }
+
+    Text {
+      id: faizCompleteText
+      anchors.centerIn: parent
+      visible: phone.menu.faizPhase === "complete"
+      text: "Complete"
+      color: phone.pink
+      font.family: phone.fontUi
+      font.bold: true
+      font.pixelSize: s(30)
+      opacity: 0
+    }
+
+    Rectangle {
+      id: faizFlash
+      anchors.fill: parent
+      color: phone.ring
+      opacity: 0
+      visible: opacity > 0
+    }
+
+    SequentialAnimation {
+      id: faizCompleteEntrance
+      running: false
+      ParallelAnimation {
+        NumberAnimation { target: faizCompleteText; property: "opacity"; from: 0; to: 1; duration: 180 }
+        NumberAnimation { target: faizFlash; property: "opacity"; from: 0.72; to: 0; duration: 260 }
+      }
+    }
+  }
+
+  Connections {
+    target: phone.menu
+    function onFaizPhaseChanged() {
+      if (phone.menu.faizPhase !== "")
+        titlePulse.stop();
+      if (phone.menu.faizPhase === "complete")
+        faizCompleteEntrance.restart();
+      else
+        faizCompleteEntrance.stop();
+    }
+    function onFaizPulseChanged() {
+      if (phone.menu.faizPhase === "")
+        titlePulse.restart();
+    }
+  }
+  // FAIZ ANIMATION VIEW 555 — END
 }

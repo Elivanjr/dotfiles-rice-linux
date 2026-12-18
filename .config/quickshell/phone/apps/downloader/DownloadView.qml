@@ -102,7 +102,7 @@ ViewBase {
 
       wrapMode: Text.WordWrap
 
-      text: "Cole o link do vídeo (Colar ou Ctrl+V) e toque em Buscar. Vídeo vai para Vídeos; só áudio, para Música."
+      text: "Cole o link do vídeo (Ctrl+V) e toque em Buscar. Use Pastas para escolher onde salvar vídeo e áudio."
       color: phone.txtMuted
       font.family: phone.fontUi
       font.pixelSize: s(10.5)
@@ -121,6 +121,83 @@ ViewBase {
 
       text: phone.dl.dlMsg
       color: phone.ring
+      font.family: phone.fontUi
+      font.pixelSize: s(10.5)
+    }
+  }
+
+  // ---------------- 0) pastas padrão ----------------
+
+  Item {
+    visible: phone.dl.dlStage === "settings"
+    anchors.fill: parent
+
+    Text {
+      x: s(10)
+      y: s(84)
+      width: s(260)
+      text: "↑↓ escolhe · digite o caminho · Enter salva"
+      color: phone.txtMuted
+      font.family: phone.fontUi
+      font.pixelSize: s(10.5)
+    }
+
+    Repeater {
+      model: [
+        { label: "Vídeos", value: phone.dl.dlVideoDir },
+        { label: "Música", value: phone.dl.dlMusicDir }
+      ]
+
+      delegate: Rectangle {
+        id: folderRow
+
+        required property var modelData
+        required property int index
+
+        x: s(8)
+        y: s(112) + index * s(52)
+        width: s(264)
+        height: s(44)
+        radius: s(5)
+        color: index === phone.dl.dlSettingsSel ? phone.cSel : phone.cPop
+        border.width: index === phone.dl.dlSettingsSel ? 1 : 0
+        border.color: phone.pink
+
+        Text {
+          x: s(9)
+          y: s(6)
+          text: folderRow.modelData.label
+          color: phone.pink
+          font.family: phone.fontUi
+          font.bold: true
+          font.pixelSize: s(11)
+        }
+
+        Text {
+          x: s(9)
+          y: s(24)
+          width: parent.width - s(18)
+          elide: Text.ElideLeft
+          text: folderRow.modelData.value + (index === phone.dl.dlSettingsSel ? "_" : "")
+          color: phone.txt
+          font.family: phone.fontMono
+          font.pixelSize: s(10)
+        }
+
+        MouseArea {
+          anchors.fill: parent
+          onClicked: phone.dl.dlSettingsSel = index
+        }
+      }
+    }
+
+    Text {
+      x: s(10)
+      y: s(226)
+      width: s(260)
+      wrapMode: Text.WordWrap
+      text: phone.dl.dlMsg
+      color: phone.dl.dlMsg === "Pastas salvas." ? phone.txtMuted : phone.ring
       font.family: phone.fontUi
       font.pixelSize: s(10.5)
     }

@@ -63,6 +63,8 @@ import "core"
 import "system/settings"
 import "apps/chat"
 import "apps/news"
+import "apps/workspaces"
+import "apps/bolsa"
 import "apps/info"
 import "apps/calculator"
 import "apps/snake"
@@ -403,6 +405,12 @@ PanelWindow {
   // Notícias RSS
   readonly property NewsApp news: NewsApp { phone: root }
 
+  // Workspaces: ver e mover janelas (Hyprland)
+  readonly property WorkspacesApp workspaces: WorkspacesApp { phone: root }
+
+  // Bolsa: câmbio e Bitcoin (AwesomeAPI)
+  readonly property BolsaApp bolsa: BolsaApp { phone: root }
+
   // Histórico da área de transferência (cliphist)
   readonly property ClipboardApp clip: ClipboardApp { phone: root }
 
@@ -578,6 +586,8 @@ PanelWindow {
       ScheduleView { phone: root }
       DownloadView { phone: root }
       NewsView { phone: root }
+      WorkspacesView { phone: root }
+      BolsaView { phone: root }
       ClipboardView { phone: root }
       SnakeView { phone: root }
       ChatView { phone: root }

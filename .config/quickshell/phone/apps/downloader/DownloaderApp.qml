@@ -23,7 +23,7 @@ Scope {
 
   required property var phone
 
-  property string dlStage: "url"            // url | loading | pick | down | done
+  property string dlStage: "url"            // url | settings | loading | pick | down | done
 
   property string dlUrl: ""
 
@@ -61,6 +61,15 @@ Scope {
 
   property string dlLastErr: ""             // última linha do stderr (para falha sem ERROR)
 
+  property int dlSettingsSel: 0
+
+  readonly property string dlConfigPath:
+    Quickshell.env("HOME") + "/.config/quickshell-phone/downloader-dirs.conf"
+
+  property string dlVideoDir: Quickshell.env("HOME") + "/Videos"
+
+  property string dlMusicDir: Quickshell.env("HOME") + "/Music"
+
   readonly property string dlScript:
     decodeURIComponent(String(Qt.resolvedUrl("helper/ytdlp-helper.py")).replace("file://", ""))
 
@@ -68,6 +77,7 @@ Scope {
 
   readonly property string dlTitleBar: {
     switch (dlStage) {
+    case "settings": return "Pastas";
     case "loading": return "Buscando";
     case "pick":    return "Qualidade";
     case "down":    return "Baixando";
@@ -79,6 +89,7 @@ Scope {
   readonly property string dlSubtitle: {
     switch (dlStage) {
     case "url":     return "Vídeo ou áudio com yt-dlp";
+    case "settings": return "Destinos padrão de download";
     case "loading": return "Lendo as informações do link…";
     case "pick":    return dlChannel !== "" ? dlChannel + (dlDuration !== "" ? " · " + dlDuration : "") : dlDuration;
     case "down":    return dlSteps > 1 ? ("Etapa " + dlStep + " de " + dlSteps) : "Em andamento";
@@ -87,11 +98,12 @@ Scope {
   }
 
   readonly property string dlSoftLeft:
-    dlStage === "url" ? "Colar" : (dlStage === "done" ? "Novo" : "")
+    dlStage === "url" ? "Pastas" : (dlStage === "done" ? "Novo" : "")
 
   readonly property string dlSoftCenter: {
     switch (dlStage) {
     case "url":  return dlUrl.trim() === "" ? "" : "Buscar";
+    case "settings": return "Salvar";
     case "pick": return "Baixar";
     case "done": return "Pasta";
     default:     return "";
@@ -163,6 +175,55 @@ Scope {
     dlMsg = "";
     dlFile = "";
     dlOptions = [];
+  }
+
+  function dlOpenSettings() {
+    if (dlInfoProc.running || dlRunProc.running)
+      return;
+
+    dlSettingsSel = 0;
+    dlStage = "settings";
+    dlMsg = "";
+  }
+
+  function dlSettingsMove(d) {
+    dlSettingsSel = Math.max(0, Math.min(1, dlSettingsSel + d));
+  }
+
+  function dlSettingsValue() {
+    return dlSettingsSel === 0 ? dlVideoDir : dlMusicDir;
+  }
+
+  function dlSettingsSetValue(v) {
+    if (dlSettingsSel === 0)
+      dlVideoDir = v.slice(0, 500);
+    else
+      dlMusicDir = v.slice(0, 500);
+  }
+
+  function dlSaveSettings() {
+    const video = dlVideoDir.trim();
+    const music = dlMusicDir.trim();
+
+    if (video === "" || music === "") {
+      dlMsg = "As duas pastas precisam ser preenchidas.";
+      return;
+    }
+
+    dlVideoDir = video;
+    dlMusicDir = music;
+    dlSaveProc.command = [
+      "sh", "-c",
+      'umask 077; mkdir -p "$(dirname "$3")" && printf "%s\\n%s\\n" "$1" "$2" > "$3"',
+      "sh", video, music, dlConfigPath
+    ];
+    dlSaveProc.running = true;
+    dlMsg = "Pastas salvas.";
+    dlStage = "url";
+  }
+
+  function dlLoadConfig() {
+    dlConfigReadProc.running = true;
   }
 
   // ---------------- info ----------------
@@ -246,6 +307,8 @@ Scope {
 
     const o = dlOptions[dlSel];
     const cmd = ["python3", dlScript, "baixar", dlUrl, "--formato", String(o.id)];
+
+    cmd.push("--pasta", o.id === "audio" ? dlMusicDir : dlVideoDir);
 
     if (o.id === "audio")
       cmd.push("--audio");
@@ -356,6 +419,7 @@ Scope {
 
     switch (dlStage) {
     case "url":     ok = dlUrlKey(e, ctrl);  break;
+    case "settings": ok = dlSettingsKey(e); break;
     case "pick":    ok = dlPickKey(e);       break;
     case "done":    ok = dlDoneKey(e);       break;
     default:        ok = dlBusyKey(e);       break;
@@ -395,6 +459,34 @@ Scope {
         return true;
       }
 
+      return false;
+    }
+  }
+
+  function dlSettingsKey(e) {
+    switch (e.key) {
+    case Qt.Key_Escape:
+      dlStage = "url";
+      dlMsg = "";
+      return true;
+    case Qt.Key_Up:
+      dlSettingsMove(-1);
+      return true;
+    case Qt.Key_Down:
+      dlSettingsMove(1);
+      return true;
+    case Qt.Key_Backspace:
+      dlSettingsSetValue(dlSettingsValue().slice(0, -1));
+      return true;
+    case Qt.Key_Return:
+    case Qt.Key_Enter:
+      dlSaveSettings();
+      return true;
+    default:
+      if (e.text && e.text.length === 1 && e.text >= " ") {
+        dlSettingsSetValue(dlSettingsValue() + e.text);
+        return true;
+      }
       return false;
     }
   }
@@ -451,7 +543,7 @@ Scope {
 
   function dlLeftKey() {
     if (dlStage === "url")
-      dlPaste();
+      dlOpenSettings();
     else if (dlStage === "done")
       dlNew();
   }
@@ -459,6 +551,8 @@ Scope {
   function dlCenterKey() {
     if (dlStage === "url")
       dlFetch();
+    else if (dlStage === "settings")
+      dlSaveSettings();
     else if (dlStage === "pick")
       dlStart();
     else if (dlStage === "done")
@@ -468,6 +562,10 @@ Scope {
   function dlBack() {
     if (dlStage === "loading" || dlStage === "down")
       dlCancel();
+    else if (dlStage === "settings") {
+      dlStage = "url";
+      dlMsg = "";
+    }
     else if (dlStage === "pick") {
       dlStage = "url";
       dlMsg = "";
@@ -543,4 +641,30 @@ Scope {
       onStreamFinished: phone.dl.dlSetUrl(this.text.trim().replace(/\s+/g, "").slice(0, 600))
     }
   }
+
+  Process {
+    id: dlConfigReadProc
+
+    command: ["sh", "-c",
+      'if [ -s "$1" ]; then cat "$1"; else v=$(xdg-user-dir VIDEOS 2>/dev/null); m=$(xdg-user-dir MUSIC 2>/dev/null); [ -z "$v" ] && v="$HOME/Videos"; [ -z "$m" ] && m="$HOME/Music"; printf "%s\\n%s\\n" "$v" "$m"; fi',
+      "sh", dlConfigPath]
+
+    stdout: StdioCollector {
+      onStreamFinished: {
+        const lines = this.text.trim().split(/\r?\n/);
+        if (lines.length >= 2) {
+          if (lines[0].trim() !== "")
+            phone.dl.dlVideoDir = lines[0].trim();
+          if (lines[1].trim() !== "")
+            phone.dl.dlMusicDir = lines[1].trim();
+        }
+      }
+    }
+  }
+
+  Process {
+    id: dlSaveProc
+  }
+
+  Component.onCompleted: dlLoadConfig()
 }

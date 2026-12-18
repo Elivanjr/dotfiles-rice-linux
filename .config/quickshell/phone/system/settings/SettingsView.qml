@@ -16,7 +16,9 @@ ViewBase {
 
     elide: Text.ElideRight
 
-    text: phone.config.setTitles[phone.config.setPage] || "Configurações"
+    text: phone.config.setPage.indexOf("defaultapps") === 0
+      ? phone.config.defaultApps.title
+      : (phone.config.setTitles[phone.config.setPage] || "Configurações")
     color: phone.pink
     font.family: phone.fontUi
     font.pixelSize: s(21)
@@ -29,7 +31,10 @@ ViewBase {
 
     elide: Text.ElideRight
 
-    text: phone.config.setStatus !== "" ? phone.config.setStatus : (phone.config.setHints[phone.config.setPage] || "")
+    text: phone.config.setStatus !== "" ? phone.config.setStatus
+      : (phone.config.setPage.indexOf("defaultapps") === 0
+          ? phone.config.defaultApps.hint
+          : (phone.config.setHints[phone.config.setPage] || ""))
     color: phone.config.setStatus.indexOf("Falhou") === 0 ? phone.ring : phone.txtMuted
     font.family: phone.fontUi
     font.pixelSize: s(11)
@@ -437,11 +442,24 @@ ViewBase {
       }
 
       Text {
+        visible: !!srowx.modelData.side
+        x: parent.width - width - s(20)
+        anchors.verticalCenter: parent.verticalCenter
+        width: s(70)
+        elide: Text.ElideRight
+        horizontalAlignment: Text.AlignRight
+        text: srowx.modelData.side || ""
+        color: phone.txtMuted
+        font.family: phone.fontUi
+        font.pixelSize: s(9.5)
+      }
+
+      Text {
         visible: (srowx.modelData.d || "") !== ""
 
         x: srowx.hasIcon ? s(38) : s(10)
         y: srowx.isInfo ? s(16) : s(19)
-        width: parent.width - x - s(46)
+        width: parent.width - x - (srowx.modelData.side ? s(82) : s(46))
 
         elide: Text.ElideRight
 

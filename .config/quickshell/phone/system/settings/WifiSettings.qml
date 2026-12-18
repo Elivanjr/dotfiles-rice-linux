@@ -47,7 +47,8 @@ QtObject {
         if (ssid === "") continue;
         const network = {
           ssid, inuse: fields[0] === "*", signal: parseInt(fields[1]) || 0,
-          sec: fields[2] || "", saved: false
+          sec: fields[2] || "", saved: false,
+          enterprise: (fields[2] || "").indexOf("802.1X") >= 0
         };
         if (!best[ssid] || network.inuse || (!best[ssid].inuse && network.signal > best[ssid].signal))
           best[ssid] = network;
@@ -79,6 +80,10 @@ QtObject {
   function connectNetwork(index) {
     const network = networks[index];
     if (!network) return;
+    if (network.enterprise) {
+      settings.openEnterpriseForm(network);
+      return;
+    }
     if (network.inuse) {
       settings.setRun("Desconectando…", 'nmcli connection down id "$1"', [network.ssid], null, "Desconectado de " + network.ssid);
     } else if (network.saved) {

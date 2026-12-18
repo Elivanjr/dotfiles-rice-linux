@@ -289,7 +289,7 @@ def cmdInfo(url: str) -> int:
 
 def cmdBaixar(args) -> int:
     so_audio = args.audio
-    pasta = args.pasta or pastaPadrao(so_audio)
+    pasta = os.path.expanduser(args.pasta) if args.pasta else pastaPadrao(so_audio)
     caminho = baixaVideo(args.url, args.formato or "", pasta, args.tem_audio, so_audio)
     emite("DONE", caminho)
     return 0

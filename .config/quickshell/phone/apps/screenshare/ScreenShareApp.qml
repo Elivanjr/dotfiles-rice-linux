@@ -191,14 +191,38 @@ Scope {
         done
 
         if [ -n "$hdmi" ]; then
+          hdmi_avail=$(pactl list sinks | awk -v s="$hdmi" '
+            $0 ~ ("Name: " s "$") { in_sink=1; next }
+            in_sink && /^Sink #/ { exit }
+            in_sink && /Ports:/ { in_ports=1; next }
+            in_sink && in_ports && /Active Port:/ { exit }
+            in_sink && in_ports && /hdmi/i && /available\)/ && !/not available\)/ { found=1; exit }
+            END { if (found) print "1" }
+          ')
+        fi
+
+        if [ -n "$hdmi" ] && [ "$hdmi_avail" = "1" ]; then
           pactl set-default-sink "$hdmi"
           for id in $(pactl list short sink-inputs | awk '{print $1}'); do
             pactl move-sink-input "$id" "$hdmi"
           done
         else
-          # TV não entregou áudio: desfaz o perfil para não deixar sem som
+          # Monitor não entregou áudio: desfaz o perfil e devolve o som ao sink original
           prof_orig=$(sed -n 2p "$f" 2>/dev/null)
+          prev_sink=$(sed -n 3p "$f" 2>/dev/null)
           [ -n "$prof_orig" ] && pactl set-card-profile "$card" "$prof_orig" 2>/dev/null
+
+          if [ -n "$prev_sink" ]; then
+            i=0
+            while [ $i -lt 20 ] && ! pactl list short sinks | awk '{print $2}' | grep -qx "$prev_sink"; do
+              sleep 0.25
+              i=$((i + 1))
+            done
+            pactl set-default-sink "$prev_sink"
+            for id in $(pactl list short sink-inputs | awk '{print $1}'); do
+              pactl move-sink-input "$id" "$prev_sink"
+            done
+          fi
           rm -f "$f"
         fi
       fi

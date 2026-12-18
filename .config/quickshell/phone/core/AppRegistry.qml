@@ -41,6 +41,30 @@ Scope {
       capturesKeys: true
     },
     AppDescriptor {
+      appId: "bolsa"
+      viewId: "bolsa"
+      logic: phone.bolsa
+      name: "Bolsa"
+      glyph: "calc"
+      tileColor: "#2e9d5b"
+      keywords: ["bolsa", "câmbio", "cambio", "dólar", "dolar", "euro", "iene", "bitcoin", "btc", "moeda", "cotação", "cotacao"]
+      showInMenu: true
+      capturesKeys: true
+      enterAction: function () { phone.bolsa.bolsaEnter(); }
+    },
+    AppDescriptor {
+      appId: "workspaces"
+      viewId: "workspaces"
+      logic: phone.workspaces
+      name: "Workspaces"
+      glyph: "image"
+      tileColor: "#5b6fd6"
+      keywords: ["workspace", "workspaces", "janelas", "mover", "área de trabalho", "area de trabalho", "hyprland", "desktop"]
+      showInMenu: true
+      capturesKeys: true
+      enterAction: function () { phone.workspaces.wsEnter(); }
+    },
+    AppDescriptor {
       appId: "wallpaper"
       viewId: "wall"
       logic: phone.walls

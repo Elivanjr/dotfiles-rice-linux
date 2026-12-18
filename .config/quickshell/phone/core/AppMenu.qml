@@ -42,13 +42,239 @@ Scope {
     "Fechar celular"
   ]
 
+  // ================================================================
+  // BUSCA NA WEB — digite "<atalho> <termo>" e Enter:  google gatos
+  // Motores em ~/.config/quickshell-phone/busca.json (opcional)
+  // ================================================================
+
+  property var webEngines: [
+    { nome: "Google",  chaves: ["google", "g"],    url: "https://www.google.com/search?q=%s" },
+    { nome: "YouTube", chaves: ["youtube", "yt"],  url: "https://www.youtube.com/results?search_query=%s" },
+    { nome: "Bing",    chaves: ["bing", "b"],      url: "https://www.bing.com/search?q=%s" }
+  ]
+
+  // null quando a busca não começa com um atalho de motor
+  readonly property var webSearch: {
+    const m = query.match(/^(\S+)\s+([\s\S]*)$/);
+
+    if (!m)
+      return null;
+
+    const key = m[1].toLowerCase();
+    const term = m[2].trim();
+
+    for (let i = 0; i < webEngines.length; i++) {
+      const eng = webEngines[i];
+
+      if (!eng || !eng.url || eng.url.indexOf("%s") < 0)
+        continue;
+
+      const keys = eng.chaves || [];
+
+      for (let j = 0; j < keys.length; j++) {
+        if (String(keys[j]).toLowerCase() !== key)
+          continue;
+
+        return {
+          engine: eng.nome || String(keys[0]),
+          term: term,
+          ready: term !== "",
+          url: eng.url.replace("%s", encodeURIComponent(term)),
+          comando: Array.isArray(eng.comando) ? eng.comando : null
+        };
+      }
+    }
+
+    return null;
+  }
+
+  readonly property string webHint:
+    webEngines
+      .filter(function (e) { return e && e.chaves && e.chaves.length > 0; })
+      .map(function (e) { return e.chaves.join("/"); })
+      .join(" · ")
+
+  function openWeb() {
+    const ws = webSearch;
+
+    if (!ws || !ws.ready)
+      return;
+
+    webProc.command = ws.comando
+      ? ws.comando.map(function (a) { return String(a).split("%u").join(ws.url); })
+      : ["xdg-open", ws.url];
+    webProc.running = true;
+
+    query = "";
+    phone.panelOpen = false;
+  }
+
+  Process {
+    id: webProc
+  }
+
+  FileView {
+    path: Quickshell.env("HOME") + "/.config/quickshell-phone/busca.json"
+    printErrors: false
+
+    onLoaded: {
+      try {
+        const d = JSON.parse(text());
+        const list = Array.isArray(d) ? d : d.motores;
+
+        if (Array.isArray(list) && list.length > 0)
+          self.webEngines = list;
+      } catch (e) {
+        console.log("[phone] busca.json inválido:", e);
+      }
+    }
+  }
+
+  // ================================================================
+  // COLAR NA BUSCA — Ctrl+V ou Shift+Insert (usa wl-paste)
+  // ================================================================
+
+  function pasteClipboard() {
+    if (pasteProc.running)
+      return;
+
+    pasteProc.running = true;
+  }
+
+  function pasteDone(text) {
+    // uma linha só, sem caracteres de controle, tamanho limitado
+    const t = String(text)
+      .replace(/[\u0000-\u001f\u007f]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 200);
+
+    if (t !== "")
+      query += t;
+  }
+
+  Process {
+    id: pasteProc
+
+    command: ["wl-paste", "--no-newline", "--type", "text"]
+
+    stdout: StdioCollector {
+      onStreamFinished: self.pasteDone(this.text)
+    }
+  }
+
+  // ================================================================
+  // EASTER EGG — Faiz (Kamen Rider 555): digite 555 no Menu e aperte +
+  // ================================================================
+
+  // FAIZ ANIMATION 555 — BEGIN
+  // Valores da sequência, em milissegundos.
+  readonly property int faizStandbyMs: 4000
+  readonly property int faizCompleteMs: 2500
+  property string faizPhase: ""
+  property int faizPulse: 0
+
+  function startFaiz() {
+    if (faizPhase !== "")
+      return;
+    optionsOpen = false;
+    query = "";
+    faizPhase = "standby";
+    faizStandbyTimer.restart();
+  }
+
+  function faizSkip() {
+    if (faizPhase === "standby")
+      faizShowComplete();
+  }
+
+  function faizShowComplete() {
+    if (faizPhase !== "standby")
+      return;
+    faizStandbyTimer.stop();
+    faizPhase = "complete";
+    playFaiz();
+    faizCompleteTimer.restart();
+  }
+
+  function faizCancel() {
+    faizStandbyTimer.stop();
+    faizCompleteTimer.stop();
+    query = "";
+    faizPhase = "";
+  }
+
+  function faizFinish() {
+    faizStandbyTimer.stop();
+    faizCompleteTimer.stop();
+    query = "";
+    faizPhase = "";
+  }
+
+  Timer {
+    id: faizStandbyTimer
+    interval: self.faizStandbyMs
+    repeat: false
+    onTriggered: self.faizShowComplete()
+  }
+
+  Timer {
+    id: faizCompleteTimer
+    interval: self.faizCompleteMs
+    repeat: false
+    onTriggered: self.faizFinish()
+  }
+  // FAIZ ANIMATION 555 — END
+
+  function playFaiz() {
+    if (faizProc.running)
+      return;
+
+    faizProc.running = true;
+  }
+
+  Process {
+    id: faizProc
+
+    command: [
+      "sh", "-c",
+      "f=\"$1\"; [ -f \"$f\" ] || exit 1; "
+        + "for p in pw-play paplay; do "
+        + "command -v \"$p\" >/dev/null 2>&1 && exec \"$p\" \"$f\"; done; "
+        + "command -v mpv >/dev/null 2>&1 && exec mpv --no-video --really-quiet \"$f\"; "
+        + "command -v ffplay >/dev/null 2>&1 && exec ffplay -nodisp -autoexit -loglevel quiet \"$f\"; "
+        + "exec aplay -q \"$f\"",
+      "sh",
+      Quickshell.env("HOME") + "/.config/hypr/scripts/mesaSom/faiz_end.wav"
+    ]
+  }
+
   readonly property string softLeftText: "Opções"
-  readonly property string softCenterText: "Selecionar"
+  readonly property string softCenterText:
+    webSearch && webSearch.ready ? "Pesquisar" : "Selecionar"
   readonly property string softRightText: "Voltar"
 
   function handleKey(e) {
+    if (faizPhase !== "") {
+      if (e.key === Qt.Key_Escape) {
+        faizCancel();
+      } else if (faizPhase === "standby"
+                 && (e.key === Qt.Key_Plus || e.key === Qt.Key_Return || e.key === Qt.Key_Enter)) {
+        faizSkip();
+      }
+      e.accepted = true;
+      return;
+    }
+
     if (optionsOpen) {
       handleOptKey(e);
+      return;
+    }
+
+    if (((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_V)
+        || ((e.modifiers & Qt.ShiftModifier) && e.key === Qt.Key_Insert)) {
+      pasteClipboard();
+      e.accepted = true;
       return;
     }
 
@@ -71,18 +297,29 @@ Scope {
       query = query.slice(0, -1);
       break;
     default:
-      if (e.text && e.text.length === 1 && e.text >= " ")
+      if (e.text && e.text.length === 1 && e.text >= " ") {
+        const prior = query;
         query += e.text;
-      else
+        if (e.text === "5" && prior === "55" && query === "555") {
+          startFaiz();
+        } else if (e.text === "5" && (query === "5" || query === "55")) {
+          faizPulse++;
+        }
+      } else
         return;
     }
 
     e.accepted = true;
   }
 
-  function softLeft() { optionsOpen = !optionsOpen; }
+  function softLeft() {
+    if (faizPhase !== "") return;
+    optionsOpen = !optionsOpen;
+  }
 
   function softCenter() {
+    if (faizPhase === "standby") { faizSkip(); return; }
+    if (faizPhase !== "") return;
     if (optionsOpen)
       optRun(optSel);
     else
@@ -90,6 +327,7 @@ Scope {
   }
 
   function softRight() {
+    if (faizPhase !== "") return;
     if (optionsOpen)
       optionsOpen = false;
     else if (query !== "")
@@ -349,6 +587,11 @@ Scope {
   }
 
   function launchSelected() {
+    if (webSearch) {
+      openWeb();
+      return;
+    }
+
     launch(menuItems[selected]);
   }
 
