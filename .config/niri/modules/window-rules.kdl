@@ -1,0 +1,56 @@
+// Janelas auxiliares e diálogos flutuantes.
+window-rule {
+    match app-id="^(eden|blueman-manager|blueman-sendto|hyprland-share-picker|org.kde.ark|xdg-desktop-portal-gtk|Xdg-desktop-portal-gtk|nm-connection-editor|mpv|vlc|re.fossplant.songrec|waypaper|org.pulseaudio.pavucontrol|pavucontrol|nwg-look|com.interversehq.qView|file-png|file-jpeg|dolphin-emu|org.kde.gwenview|org.gnome.Terminal|steam_app_0|explorer.exe)$"
+    open-floating true
+}
+window-rule {
+    match app-id="^(blueman-manager|blueman-sendto|hyprland-share-picker|org.kde.ark|xdg-desktop-portal-gtk|Xdg-desktop-portal-gtk|nm-connection-editor|org.gnome.Terminal|pavucontrol|org.pulseaudio.pavucontrol)$"
+    default-column-width { fixed 800; }
+    default-window-height { fixed 600; }
+}
+window-rule {
+    match app-id="^mpv$"
+    default-column-width { fixed 1024; }
+    default-window-height { fixed 576; }
+}
+window-rule {
+    match app-id="^vlc$"
+    default-column-width { fixed 1024; }
+    default-window-height { fixed 576; }
+}
+window-rule {
+    match app-id="^re.fossplant.songrec$"
+    default-column-width { fixed 1050; }
+    default-window-height { fixed 600; }
+}
+window-rule {
+    match app-id="^com.interversehq.qView$"
+    default-column-width { fixed 1080; }
+    default-window-height { fixed 620; }
+}
+window-rule {
+    match app-id="^(discord|codium)$" title="(?i)(Settings|Configurações|Preferences|Preferências|Open File|Save File|Salvar|Abrir)$"
+    open-floating true
+}
+window-rule {
+    match title="(?i)(Open File|Save File|Salvar arquivo|Abrir arquivo|Salvar como|Selecionar arquivo)"
+    open-floating true
+}
+window-rule {
+    match app-id="^(google-chrome|chromium|brave.*|firefox|zen|librewolf|vivaldi|microsoft-edge)$" title="(?i)(Picture.in.Picture|Picture-in-Picture|Task Manager|Gerenciador de tarefas|Extension|Extensão|DevTools|Developer Tools|Popup|Pop-up)"
+    open-floating true
+}
+window-rule {
+    match app-id="^firefox$" title="^Picture-in-Picture$"
+    open-floating true
+    default-column-width { fixed 480; }
+    default-window-height { fixed 270; }
+}
+window-rule {
+    match app-id="^pavucontrol$"
+    default-column-width { fixed 800; }
+    default-window-height { fixed 600; }
+}
+
+// Regras reativas de título do Steam/Brave, tags, modo jogo, fallback de
+// workspace vazio e temas por workspace dependiam de eventos Lua do Hyprland.

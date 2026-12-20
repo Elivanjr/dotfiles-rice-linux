@@ -1,0 +1,10 @@
+// Ponto de entrada da configuração Niri.
+// Includes são relativos a este arquivo e são recarregados automaticamente.
+include "modules/input.kdl"
+include "modules/layout.kdl"
+include "modules/matugen-colors.kdl"
+include "modules/animations.kdl"
+include "modules/session.kdl"
+include "modules/workspaces.kdl"
+include "modules/window-rules.kdl"
+include "modules/binds.kdl"

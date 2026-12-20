@@ -1,0 +1,20 @@
+// Ambiente e inicialização de serviços/aplicativos da sessão Hypr original.
+environment {
+    GTK_ICON_THEME "Papirus"
+    QS_ICON_THEME "Papirus"
+    QT_QPA_PLATFORMTHEME "qt6ct"
+}
+
+spawn-at-startup "waypaper" "--backend" "awww" "--restore"
+spawn-sh-at-startup "if command -v polkit-gnome-authentication-agent-1 >/dev/null 2>&1; then polkit-gnome-authentication-agent-1; elif command -v polkit-kde-authentication-agent-1 >/dev/null 2>&1; then polkit-kde-authentication-agent-1; elif [ -x /usr/lib/polkit-kde-authentication-agent-1 ]; then /usr/lib/polkit-kde-authentication-agent-1; fi"
+spawn-sh-at-startup "if command -v kwalletd5 >/dev/null 2>&1; then kwalletd5; elif [ -x /usr/bin/kwalletd5 ]; then /usr/bin/kwalletd5; fi"
+spawn-at-startup "kwalletd6"
+spawn-at-startup "dbus-update-activation-environment" "--systemd" "--all"
+spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
+spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
+spawn-at-startup "libinput-gestures"
+spawn-at-startup "brave" "--password-store=gnome-libsecret"
+spawn-at-startup "quickshell" "-c" "topbar"
+spawn-at-startup "quickshell" "-c" "lockscreen"
+spawn-at-startup "quickshell" "-c" "phone"
+spawn-at-startup "systemctl" "--user" "restart" "sono-guard.service"

@@ -1,0 +1,18 @@
+input {
+    keyboard {
+        xkb {
+            layout "br"
+            variant "abnt2"
+        }
+        repeat-delay 600
+        repeat-rate 25
+    }
+
+    touchpad {
+        tap
+        natural-scroll
+    }
+
+    // Aproximação do follow_mouse do Hyprland.
+    focus-follows-mouse
+}

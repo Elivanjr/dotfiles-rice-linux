@@ -1,0 +1,18 @@
+// Aplicativos encaminhados aos workspaces definidos na configuração Hypr.
+window-rule { match app-id="^codium$"; open-on-workspace "1"; opacity 0.99; }
+window-rule { match title="^VSCodium$"; open-on-workspace "1"; }
+window-rule { match app-id="^(brave-browser|brave-origin)$"; open-on-workspace "2"; }
+window-rule { match app-id="^brave-akpamiohjfcnimfljfndmaldlcfphjmp-Default$"; open-on-workspace "2"; }
+window-rule { match app-id="^brave-cadlkienfkclaiaibeoongdcgmdikeeg-Default$"; open-on-workspace "3"; }
+window-rule { match app-id="^brave-fmpnliohjhemenmnlpbfagaolkdacoja-Default$"; open-on-workspace "3"; }
+window-rule { match app-id="^Spotify$"; open-on-workspace "4"; opacity 0.87; }
+window-rule { match app-id="^kopuz$"; open-on-workspace "4"; }
+window-rule { match app-id="^discord$"; open-on-workspace "5"; opacity 1.0; }
+window-rule { match app-id="^brave-agimnkijcaahngcdmfeangaknmldooml-Default$"; open-on-workspace "6"; }
+window-rule { match app-id="^brave-lodlkdfmihgonocnmddehnfgiljnadcf-Default$"; open-on-workspace "7"; opacity 1.0; }
+window-rule { match app-id="^org.gnome.Nautilus$"; open-on-workspace "8"; }
+window-rule { match app-id="^(steam|com.heroicgameslauncher.hgl)$"; open-on-workspace "9"; }
+window-rule { match app-id="^steam_app_0$"; open-on-workspace "10"; }
+window-rule { match app-id="^brave-hnpfjngllnobngcgfapefoaidbinmjnm-Default$"; open-on-workspace "10"; }
+window-rule { match app-id="^ai.storyteller.filmcraft$"; open-on-workspace "11"; }
+window-rule { match app-id="^(gimp|ai.storyteller.photocraft|ai.storyteller.artcraft-launcher)$"; open-on-workspace "12"; }

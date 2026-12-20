@@ -1,0 +1,74 @@
+binds {
+    Mod+T { spawn "kitty"; }
+    Mod+Shift+Q { close-window; }
+    Mod+D { spawn-sh "qs -c phone ipc call phone toggle"; }
+    Mod+Z { spawn "hyprpicker" "-a"; }
+    Mod+G { spawn "kitty" "nvim"; }
+    Mod+E { spawn "nautilus"; }
+    Mod+C { spawn "waypaper"; }
+    Mod+B { spawn "brave-origin"; }
+    Mod+O { spawn "quickshell" "-c" "topbar" "ipc" "call" "topbar" "toggle"; }
+    Mod+M { spawn "qs" "ipc" "call" "notifcenter" "toggle"; }
+    Mod+Shift+S { spawn "quickshell" "-c" "topbar" "ipc" "call" "clipboard" "toggle"; }
+    // Niri recarrega os arquivos incluídos automaticamente ao salvar.
+    Mod+Shift+E { quit; }
+    Print { spawn-sh "grim - | tee ~/Imagens/Screenshots/scrn-$(date +%Y-%m-%d-%H-%M-%S).png | wl-copy"; }
+    Mod+Shift+Print { spawn-sh "grim -g \"$(slurp)\" - | tee ~/Imagens/Screenshots/scrn-$(date +%Y-%m-%d-%H-%M-%S).png | wl-copy"; }
+    Mod+Ctrl+L { spawn "quickshell" "-c" "lockscreen" "ipc" "call" "lockscreen" "lock"; }
+    Mod+Down { spawn-sh "pgrep qview && pkill qview || qview ~/Imagens/gif/resenha.gif; notify-send -t 13000 -i ~/Imagens/gif/maquina.gif 'RESENHA???'"; }
+
+    // Mesa de som e sons auxiliares.
+    Mod+KP_End { spawn-sh "mpv --no-video --really-quiet yes ~/Músicas/mesaSom/eu-nao-sou-heroi.mp3 >/dev/null 2>&1 &"; }
+    Mod+KP_Down { spawn-sh "mpv --no-video --really-quiet yes ~/Músicas/mesaSom/resenha?.mp4 >/dev/null 2>&1 &"; }
+    Mod+KP_Next { spawn-sh "mpv --no-video --really-quiet yes ~/Músicas/mesaSom/vine.ogg >/dev/null 2>&1 &"; }
+    Mod+KP_Left { spawn-sh "mpv --no-video --really-quiet yes ~/Músicas/mesaSom/faaah.mp3 >/dev/null 2>&1 &"; }
+    KP_Begin { spawn "sh" "-c" "~/.config/hypr/scripts/faiz.sh"; }
+    Mod+KP_Home { spawn-sh "mpv --no-video --really-quiet yes ~/Músicas/mesaSom/auraEgo.mp3 >/dev/null 2>&1 &"; }
+    Mod+KP_Up { spawn-sh "mpv --no-video --really-quiet yes ~/Músicas/mesaSom/olha-a-mensagem.mp3 >/dev/null 2>&1 &"; }
+    Mod+KP_Prior { spawn-sh "mpv --no-video --really-quiet yes ~/Músicas/mesaSom/brutal-acabou-pro-beta-globo.mp3 >/dev/null 2>&1 &"; }
+    Mod+KP_Delete { spawn-sh "mpv --no-video --really-quiet yes ~/Músicas/mesaSom/lonely.mp3 >/dev/null 2>&1 &"; }
+    Mod+KP_Subtract { spawn-sh "mpv --no-video --really-quiet yes ~/Músicas/mesaSom/ai.wav >/dev/null 2>&1 &"; }
+    Mod+KP_Add { spawn-sh "mpv --no-video --really-quiet yes ~/Músicas/mesaSom/olha-os-cara-ai-haaa.mp3 >/dev/null 2>&1 &"; }
+    Mod+KP_Insert { spawn-sh "mpv --no-video --really-quiet yes ~/Músicas/mesaSom/faiz_begin.wav >/dev/null 2>&1 &"; }
+
+    Mod+H { focus-column-left; }
+    Mod+J { focus-window-or-workspace-down; }
+    Mod+K { focus-window-or-workspace-up; }
+    Mod+L { focus-column-right; }
+    Mod+Shift+Space { toggle-window-floating; }
+    Mod+Space { toggle-column-tabbed-display; }
+    Mod+N { fullscreen-window; }
+    Mod+R { switch-preset-column-width; }
+    Mod+Shift+R { switch-preset-column-width-back; }
+    Mod+MouseForward { move-window-to-monitor "next"; }
+
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+5 { focus-workspace 5; }
+    Mod+6 { focus-workspace 6; }
+    Mod+7 { focus-workspace 7; }
+    Mod+8 { focus-workspace 8; }
+    Mod+9 { focus-workspace 9; }
+    Mod+0 { focus-workspace 10; }
+    Mod+Shift+1 { move-window-to-workspace 1; }
+    Mod+Shift+2 { move-window-to-workspace 2; }
+    Mod+Shift+3 { move-window-to-workspace 3; }
+    Mod+Shift+4 { move-window-to-workspace 4; }
+    Mod+Shift+5 { move-window-to-workspace 5; }
+    Mod+Shift+6 { move-window-to-workspace 6; }
+    Mod+Shift+7 { move-window-to-workspace 7; }
+    Mod+Shift+8 { move-window-to-workspace 8; }
+    Mod+Shift+9 { move-window-to-workspace 9; }
+    Mod+Shift+0 { move-window-to-workspace 10; }
+    Mod+Minus { focus-workspace-previous; }
+    Mod+Shift+Minus { move-window-to-workspace "magic"; }
+
+    XF86AudioMute { spawn "pactl" "set-sink-mute" "@DEFAULT_SINK@" "toggle"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "pactl" "set-sink-volume" "@DEFAULT_SINK@" "-5%"; }
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "pactl" "set-sink-volume" "@DEFAULT_SINK@" "+5%"; }
+    XF86AudioMicMute { spawn "pactl" "set-source-mute" "@DEFAULT_SOURCE@" "toggle"; }
+    XF86MonBrightnessDown { spawn "brightnessctl" "set" "1%-"; }
+    XF86MonBrightnessUp { spawn "brightnessctl" "set" "1%+"; }
+}

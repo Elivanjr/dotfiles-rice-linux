@@ -1,0 +1,10 @@
+animations {
+    window-open {
+        duration-ms 300
+        curve "ease-out-quad"
+    }
+    window-close {
+        duration-ms 300
+        curve "ease-out-quad"
+    }
+}

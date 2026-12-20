@@ -1,0 +1,7 @@
+// Cores do focus ring do Niri geradas pelo Matugen.
+layout {
+    focus-ring {
+        active-gradient from="#84b848" to="#bfcbad" angle=45
+        inactive-color "#84b848"
+    }
+}
