@@ -640,10 +640,13 @@ PanelWindow {
   }
 
   function metaScore(p) {
-    return (p.trackArtUrl ? 4 : 0)
+    // Quem está tocando vence o desempate entre duplicatas: o
+    // plasma-browser-integration às vezes espelha a faixa do Brave reportando
+    // "Paused", e a posição dele fica congelada.
+    return (p.isPlaying ? 100 : 0)
+      + (p.trackArtUrl ? 4 : 0)
       + (p.trackArtist ? 2 : 0)
-      + (p.trackAlbum ? 1 : 0)
-      + (p.isPlaying ? 0.5 : 0);
+      + (p.trackAlbum ? 1 : 0);
   }
 
   readonly property var mprisList: {
@@ -706,6 +709,56 @@ PanelWindow {
 
   readonly property real mprisLen:
     (qs.mprisPlayer && qs.mprisPlayer.lengthSupported) ? qs.mprisPlayer.length : 0
+
+  // Metadados do card: usa o player que está tocando para progresso/controles,
+  // mas aproveita capa/artista/título limpos de uma duplicata (ex.: o
+  // plasma-browser-integration manda a capa enquanto o Brave Origin toca).
+  readonly property var mprisMeta: {
+    const p = qs.mprisPlayer;
+    const out = {
+      title: p ? (p.trackTitle || "") : "",
+      artist: p ? (p.trackArtist || "") : "",
+      album: p ? (p.trackAlbum || "") : "",
+      art: p ? (p.trackArtUrl || "") : ""
+    };
+
+    if (!p) {
+      return out;
+    }
+
+    const key = qs.trackKey(p);
+
+    if (key === "") {
+      return out;
+    }
+
+    let donor = null;
+    let donorScore = -1;
+
+    for (const q of Mpris.players.values) {
+      if (q === p || qs.trackKey(q) !== key) {
+        continue;
+      }
+
+      const score = (q.trackArtUrl ? 4 : 0)
+        + (q.trackArtist ? 2 : 0)
+        + (q.trackAlbum ? 1 : 0);
+
+      if (score > donorScore) {
+        donorScore = score;
+        donor = q;
+      }
+    }
+
+    if (donor) {
+      if (donor.trackTitle) out.title = donor.trackTitle;
+      if (donor.trackArtist) out.artist = donor.trackArtist;
+      if (donor.trackAlbum) out.album = donor.trackAlbum;
+      if (donor.trackArtUrl) out.art = donor.trackArtUrl;
+    }
+
+    return out;
+  }
 
   function mprisCycle(d) {
     const l = qs.mprisList;
@@ -1859,7 +1912,7 @@ PanelWindow {
                   id: art
 
                   anchors.fill: parent
-                  source: mediaCard.pl ? (mediaCard.pl.trackArtUrl || "") : ""
+                  source: qs.mprisMeta.art || ""
                   asynchronous: true
                   fillMode: Image.PreserveAspectCrop
                   sourceSize.width: 120
@@ -1901,14 +1954,14 @@ PanelWindow {
                 }
 
                 Label {
-                  text: mediaCard.pl ? (mediaCard.pl.trackTitle || "Sem título") : ""
+                  text: mediaCard.pl ? (qs.mprisMeta.title || "Sem título") : ""
                   font.bold: true
                   font.pixelSize: 13
                   Layout.fillWidth: true
                 }
 
                 Label {
-                  text: mediaCard.pl ? (mediaCard.pl.trackArtist || mediaCard.pl.trackAlbum || "") : ""
+                  text: mediaCard.pl ? (qs.mprisMeta.artist || qs.mprisMeta.album || "") : ""
                   color: qs.cMuted
                   font.pixelSize: 11
                   Layout.fillWidth: true
