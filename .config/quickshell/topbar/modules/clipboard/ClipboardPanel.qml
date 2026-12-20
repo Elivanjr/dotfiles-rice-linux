@@ -28,7 +28,9 @@ PanelWindow {
   // "focusable: true" sozinho usa o modo OnDemand do wlr-layer-shell, que
   // só garante foco de teclado quando o mouse já passou pela janela antes.
   // Exclusive garante foco de teclado enquanto o painel estiver aberto.
-  WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+  WlrLayershell.keyboardFocus: panelOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+  WlrLayershell.layer: WlrLayer.Overlay
+  WlrLayershell.namespace: "quickshell:clipboard"
 
   signal closeRequested()
 

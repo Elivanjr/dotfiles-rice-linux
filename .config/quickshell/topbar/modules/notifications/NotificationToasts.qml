@@ -11,6 +11,10 @@ PanelWindow {
   required property var screenRef
   screen: screenRef
   color: "transparent"
+  exclusionMode: ExclusionMode.Ignore
+
+  WlrLayershell.layer: WlrLayer.Overlay
+  WlrLayershell.namespace: "quickshell:notification-toasts"
 
   anchors { top: true; left: true }
   implicitWidth: 340

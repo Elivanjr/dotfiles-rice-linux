@@ -632,13 +632,46 @@ PanelWindow {
     return (p.dbusName || "") + "|" + (p.identity || "");
   }
 
+  function trackKey(p) {
+    return (p.trackTitle || "")
+      .toLowerCase()
+      .replace(/\s*[-–|]\s*youtube\s*$/, "")
+      .trim();
+  }
+
+  function metaScore(p) {
+    return (p.trackArtUrl ? 4 : 0)
+      + (p.trackArtist ? 2 : 0)
+      + (p.trackAlbum ? 1 : 0)
+      + (p.isPlaying ? 0.5 : 0);
+  }
+
   readonly property var mprisList: {
+    const all = [];
     const out = [];
 
     for (const p of Mpris.players.values) {
       if ((p.trackTitle || "") !== "" || p.isPlaying) {
-        out.push(p);
+        all.push(p);
       }
+    }
+
+    for (let i = 0; i < all.length; i++) {
+      const title = qs.trackKey(all[i]);
+      let duplicate = false;
+
+      for (let j = 0; j < all.length && !duplicate; j++) {
+        if (i === j || title === "" || title !== qs.trackKey(all[j]))
+          continue;
+
+        const a = qs.metaScore(all[i]);
+        const b = qs.metaScore(all[j]);
+        if (b > a || (b === a && j < i))
+          duplicate = true;
+      }
+
+      if (!duplicate)
+        out.push(all[i]);
     }
 
     return out;

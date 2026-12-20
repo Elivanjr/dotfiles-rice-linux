@@ -29,7 +29,7 @@ PanelWindow {
   color: "transparent"
   focusable: true
 
-  WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+  WlrLayershell.keyboardFocus: panelOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
   signal closeRequested()
   signal settingsRequested()
