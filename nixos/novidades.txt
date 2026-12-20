@@ -1,0 +1,15 @@
+(pronto)
+1. Adicionar o bloco de aceleração de hardware Intel (VA-API/Vulkan) 
+para o seu i3-1005G1 em hosts/nixos/
+
+(pronto)
+2.Colocar o luarocks como gerenciador de pacotes lua inves do: lux-cli & luaPackages.lux-lua
+
+(pronto)
+3. Instalar o Ryujinx no Linux/NixOS (pacote ryubing do nixpkgs).
+
+Para aplicar:
+`sudo nixos-rebuild switch --flake .#nixos`
+
+Depois, abra o aplicativo pelo menu ou execute `ryubing` no terminal. Use apenas
+firmware, chaves e jogos obtidos ""legalmente"" dos seus próprios equipamentos.
