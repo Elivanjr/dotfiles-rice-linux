@@ -355,9 +355,48 @@ ShellRoot {
   // abre/fecha ao clicar no relógio
   property bool notifCenterOpen: false
 
-  // ---------- MPRIS: Spotify tem prioridade, mpv como fallback ----------
+  // ---------- MPRIS: escolhe o player com melhores metadados ----------
+  function mediaTitle(p) {
+    return (p.trackTitle || "")
+      .toLowerCase()
+      .replace(/\s*[-–|]\s*youtube\s*$/, "")
+      .trim();
+  }
+
+  function mediaScore(p) {
+    return (p.trackArtUrl ? 4 : 0)
+      + (p.trackArtist ? 2 : 0)
+      + (p.trackAlbum ? 1 : 0)
+      + (p.isPlaying ? 0.5 : 0);
+  }
+
+  readonly property var mediaPlayers: {
+    const all = Mpris.players.values;
+    const out = [];
+
+    for (let i = 0; i < all.length; i++) {
+      const title = mediaTitle(all[i]);
+      let duplicate = false;
+
+      for (let j = 0; j < all.length && !duplicate; j++) {
+        if (i === j || title === "" || title !== mediaTitle(all[j]))
+          continue;
+
+        const a = mediaScore(all[i]);
+        const b = mediaScore(all[j]);
+        if (b > a || (b === a && j < i))
+          duplicate = true;
+      }
+
+      if (!duplicate)
+        out.push(all[i]);
+    }
+
+    return out;
+  }
+
   readonly property var spotifyPlayer: {
-    for (const p of Mpris.players.values) {
+    for (const p of root.mediaPlayers) {
       if (
         (p.identity || "")
           .toLowerCase()
@@ -371,7 +410,7 @@ ShellRoot {
   }
 
   readonly property var mpvPlayer: {
-    for (const p of Mpris.players.values) {
+    for (const p of root.mediaPlayers) {
       if (
         (p.identity || "")
           .toLowerCase()
@@ -384,11 +423,23 @@ ShellRoot {
     return null;
   }
 
+  readonly property var bravePlayer: {
+    for (const p of root.mediaPlayers) {
+      const identity = (p.identity || "").toLowerCase();
+      if (identity.indexOf("brave") !== -1 || identity.indexOf("chromium") !== -1)
+        return p;
+    }
+    return null;
+  }
+
   readonly property var mediaPlayer:
-    root.spotifyPlayer || root.mpvPlayer
+    root.spotifyPlayer || root.mpvPlayer || root.bravePlayer
 
   readonly property bool mediaIsMpv:
     !root.spotifyPlayer && root.mpvPlayer !== null
+
+  readonly property bool mediaIsBrave:
+    !root.spotifyPlayer && !root.mpvPlayer && root.bravePlayer !== null
 
   // ---------- notificação especial "tocando agora" (só Spotify) ----------
   // dispara sempre que artista+título mudam (troca de faixa real, ou a
@@ -866,13 +917,30 @@ ShellRoot {
           visible:
             root.mediaPlayer !== null
 
-          ModText {
-            text:
-              root.mediaIsMpv
-                ? "󰝚"
-                : "󰓇"
+          Rectangle {
+            Layout.preferredWidth: 22
+            Layout.preferredHeight: 22
+            radius: 4
+            color: root.colSurface
+            clip: true
 
-            color: root.colAccent
+            Image {
+              id: mediaArt
+              anchors.fill: parent
+              anchors.margins: 1
+              source: root.mediaPlayer ? (root.mediaPlayer.trackArtUrl || "") : ""
+              fillMode: Image.PreserveAspectCrop
+              asynchronous: true
+              smooth: true
+              visible: status === Image.Ready
+            }
+
+            ModText {
+              anchors.centerIn: parent
+              text: root.mediaIsMpv ? "󰝚" : (root.mediaIsBrave ? "" : "󰓇")
+              color: root.colAccent
+              visible: mediaArt.status !== Image.Ready
+            }
           }
 
           Item {
