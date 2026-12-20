@@ -20,7 +20,7 @@ PanelWindow {
 
   // mesmo mapeamento do shell.qml/NotificationCenter
   readonly property color colModBg: Colors.md3.surface_container
-  readonly property color colText: Colors.md3.source_color
+  readonly property color colText: Colors.md3.on_surface
   readonly property color colMuted: Colors.md3.outline
   readonly property color colAccent: Colors.md3.primary
 
@@ -30,11 +30,44 @@ PanelWindow {
   // RELATIVO (ex: "Imagens/foo.jpg") não tem base confiável pra resolver —
   // isso é limitação do protocolo de notificação, não tem como adivinhar
   // a partir de qual diretório o app que notificou estava rodando.
-  function resolveIcon(icon) {
+  function resolveIcon(icon, desktopEntry) {
     if (!icon || icon === "") return "";
     if (icon.startsWith("file://") || icon.startsWith("http://") || icon.startsWith("https://") || icon.startsWith("image://")) return icon;
     if (icon.startsWith("/")) return "file://" + icon;
-    return Quickshell.iconPath(icon, "");
+    const resolved = Quickshell.iconPath(icon, "");
+    if (resolved !== "") return resolved;
+
+    if (desktopEntry && desktopEntry !== "" && desktopEntry !== icon)
+      return Quickshell.iconPath(desktopEntry, "");
+
+    return "";
+  }
+
+  function iconFor(notification) {
+    return resolveIcon(notification.image, notification.desktopEntry)
+      || resolveIcon(notification.appIcon, notification.desktopEntry);
+  }
+
+  function isBrowserNotification(notification) {
+    const text = [
+      notification.appName || "",
+      notification.desktopEntry || "",
+      notification.appIcon || ""
+    ].join(" ").toLowerCase();
+
+    return /brave|chrome|chromium|firefox|vivaldi|opera|edge/.test(text);
+  }
+
+  function activateOrDismiss(notification) {
+    const actions = notification.actions || [];
+    const defaultAction = actions.find(a => a.identifier === "default")
+      || actions[0];
+
+    if (defaultAction) {
+      defaultAction.invoke();
+    } else {
+      NotificationService.dismissNotification(notification);
+    }
   }
 
   ColumnLayout {
@@ -151,7 +184,7 @@ PanelWindow {
 
         MouseArea {
           anchors.fill: parent
-          onClicked: NotificationService.dismissNotification(modelData)
+          onClicked: toasts.activateOrDismiss(modelData)
         }
 
         RowLayout {
@@ -160,7 +193,7 @@ PanelWindow {
           spacing: 20
 
           Rectangle {
-            visible: toasts.resolveIcon(modelData.image) !== "" || toasts.resolveIcon(modelData.appIcon) !== ""
+            visible: toasts.iconFor(modelData) !== ""
             Layout.preferredWidth: 32
             Layout.preferredHeight: 32
             radius: 6
@@ -168,7 +201,7 @@ PanelWindow {
             clip: true
             Image {
               anchors.fill: parent
-              source: toasts.resolveIcon(modelData.image) || toasts.resolveIcon(modelData.appIcon)
+              source: toasts.iconFor(modelData)
               fillMode: Image.PreserveAspectCrop
               asynchronous: true
             }
@@ -208,7 +241,8 @@ PanelWindow {
 
             // ---- botões de ação (ex: "Sim"/"Não" do notify-send -A) ----
             RowLayout {
-              visible: modelData.actions.length > 0
+              visible: !toasts.isBrowserNotification(toastCard.modelData)
+                && modelData.actions.length > 0
               Layout.fillWidth: true
               Layout.topMargin: 4
               spacing: 6

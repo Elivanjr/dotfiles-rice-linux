@@ -3,12 +3,12 @@
  * (Based on your pywal script)
  */
 * {
-    background:     #191112;
-    background-alt: #191112;
-    background-op:  #19111299;
-    foreground:     #f0dee0;
-    selected:       #ffb2be;
-    active:         #e5bdc1;
+    background:     #12140e;
+    background-alt: #12140e;
+    background-op:  #12140e99;
+    foreground:     #e2e3d8;
+    selected:       #b1d18a;
+    active:         #bfcbad;
     urgent:         #ffb4ab;
 }
 

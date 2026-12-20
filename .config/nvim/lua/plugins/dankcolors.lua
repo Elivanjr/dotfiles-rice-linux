@@ -99,7 +99,6 @@ return {
       local groups = {
         "Normal",
         "NormalNC",
-        "NormalFloat",
         "FloatBorder",
         "FloatTitle",
         "SignColumn",
@@ -111,10 +110,6 @@ return {
         "StatusLineNC",
         "TabLine",
         "TabLineFill",
-        "Pmenu",
-        "PmenuSel",
-        "PmenuSbar",
-        "PmenuThumb",
       }
 
       for _, group in ipairs(groups) do

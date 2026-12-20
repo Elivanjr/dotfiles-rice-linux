@@ -28,7 +28,7 @@ import time
 try:
     import yt_dlp
 except ImportError:
-    print("ERROR yt-dlp não está instalado para o python3 (no CachyOS: sudo pacman -S yt-dlp)", flush=True)
+    print("ERROR yt-dlp não está disponível para o python3 usado pelo Quickshell.", flush=True)
     sys.exit(2)
 
 try:

@@ -379,7 +379,9 @@ Scope {
       R.push({ k: "go:celularbg", t: "Wallpaper do celular", d: phone.walls.baseName(phone.celularBg), kind: "nav" });
       R.push({ k: "info", t: "Só o celular", d: "O tema do sistema não muda", kind: "info" });
     } else if (p === "screens") {
-      for (let i = 0; i < setMons.length; i++) {
+      if ((Quickshell.env("NIRI_SOCKET") || "") !== "") {
+        R.push({ k: "info", t: "Monitores", d: "Consulte a configuração do Niri para alterar telas.", kind: "info" });
+      } else for (let i = 0; i < setMons.length; i++) {
         const m = setMons[i];
         const mir = m.mirrorOf && m.mirrorOf !== "none";
 
@@ -392,11 +394,13 @@ Scope {
         });
       }
 
-      R.push({
-        k: "share", t: "Compartilhar tela",
-        d: phone.share.shareHasExt ? "Unir ou espelhar com " + phone.share.shareMonitors[0].name : "Conecte uma tela externa",
-        kind: "nav"
-      });
+      if ((Quickshell.env("NIRI_SOCKET") || "") === "") {
+        R.push({
+          k: "share", t: "Compartilhar tela",
+          d: phone.share.shareHasExt ? "Unir ou espelhar com " + phone.share.shareMonitors[0].name : "Conecte uma tela externa",
+          kind: "nav"
+        });
+      }
     } else if (p === "location") {
       R.push({ k: "info", t: "Fuso horário", d: setTz !== "" ? setTz : "--", kind: "info" });
       R.push({ k: "info", t: "Data e hora", d: setClock !== "" ? setClock : "--", kind: "info" });
@@ -464,7 +468,7 @@ Scope {
       add("Modelo", a.model);
       add("Kernel", a.kernel);
       add("Uptime", a.uptime);
-      add("Pacotes", a.pkgs && a.pkgs !== "0" ? a.pkgs + " (pacman)" : "");
+      add(a.nixos === "1" ? "Pacotes Nix" : "Pacotes", a.pkgs && a.pkgs !== "0" ? a.pkgs + " (pacman)" : "");
       add("Shell", a.shell);
       add("WM", a.wm);
       add("CPU", a.cpu);
@@ -695,7 +699,7 @@ Scope {
 
   `
 
-  readonly property string setScMon: `hyprctl monitors all -j 2>/dev/null | tr -d '\\n'`
+  readonly property string setScMon: `if [ -n "$NIRI_SOCKET" ]; then echo '[]'; else hyprctl monitors all -j 2>/dev/null | tr -d '\\n'; fi`
 
   readonly property string setScLoc: `
     echo "tz=$(timedatectl show -p Timezone --value 2>/dev/null || cat /etc/timezone 2>/dev/null)"
@@ -729,12 +733,15 @@ Scope {
     . /etc/os-release 2>/dev/null
     echo "host=$(cat /etc/hostname 2>/dev/null || uname -n)"
     echo "os=$PRETTY_NAME"
+    [ -e /etc/NIXOS ] && echo "nixos=1"
+    [ -e /etc/NIXOS ] && echo "nixos=1"
     echo "model=$(cat /sys/devices/virtual/dmi/id/product_name 2>/dev/null)"
     echo "kernel=$(uname -r)"
     echo "uptime=$(uptime -p 2>/dev/null | sed 's/^up //')"
-    echo "pkgs=$(pacman -Qq 2>/dev/null | wc -l)"
+    if command -v pacman >/dev/null 2>&1; then echo "pkgs=$(pacman -Qq 2>/dev/null | wc -l)"; fi
     echo "shell=$(basename "$SHELL")"
-    echo "wm=$(hyprctl version 2>/dev/null | head -1 | sed 's/ built from.*//')"
+    if [ -n "$NIRI_SOCKET" ]; then wm=Niri; else wm=$(hyprctl version 2>/dev/null | head -1 | sed 's/ built from.*//'); fi
+    echo "wm=$wm"
     echo "cpu=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | sed 's/(R)//g; s/(TM)//g; s/ CPU//; s/@.*//; s/^ *//; s/ *$//')"
     echo "gpu=$(lspci 2>/dev/null | grep -iE 'vga|3d|display' | sed -E 's/^[^ ]+ [^:]+: //' | head -2 | tr '\\n' '|' | sed 's/|$//; s/|/ + /g')"
     echo "mem=$(free -m 2>/dev/null | awk '/^Mem:/ {printf "%.1f / %.1f GiB", $3/1024, $2/1024}')"
@@ -1054,6 +1061,11 @@ Scope {
 
     // ---- teclado ----
     case "kb:next":
+      if ((Quickshell.env("NIRI_SOCKET") || "") !== "") {
+        setStatus = "Altere o layout do teclado pela configuração do Niri.";
+        setStatusClear.restart();
+        return;
+      }
       setRun("Layout…", "hyprctl switchxkblayout all next", [], null, "Layout alternado");
       return;
     }
@@ -1067,6 +1079,11 @@ Scope {
 
       setRun("Modo de energia…", 'powerprofilesctl set "$1"', [pr], null, "Modo aplicado");
     } else if (k.indexOf("kb:") === 0) {
+      if ((Quickshell.env("NIRI_SOCKET") || "") !== "") {
+        setStatus = "Altere o layout do teclado pela configuração do Niri.";
+        setStatusClear.restart();
+        return;
+      }
       setRun("Layout…", 'hyprctl switchxkblayout all "$1"', [k.slice(3)], null, "Layout aplicado");
     } else if (k.indexOf("loc:") === 0) {
       const loc = setLocales[parseInt(k.slice(4))];

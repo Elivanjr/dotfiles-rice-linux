@@ -182,7 +182,7 @@ Scope {
     onExited: (code, status) => {
       if (code !== 0 && self.error === "") {
         self.loading = false;
-        self.error = "O helper não conseguiu consultar os aplicativos. Confira Python 3, pacman e xdg-utils.";
+        self.error = "O helper não conseguiu consultar os aplicativos. Confira Python 3 e xdg-utils.";
       }
     }
   }

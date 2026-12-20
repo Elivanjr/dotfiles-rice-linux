@@ -20,7 +20,7 @@ Scope {
   // ================================================================
 
   property string wallDir:
-    Quickshell.env("HOME") + "/Imagens/hyprlandWallpapers"
+    (Quickshell.env("XDG_PICTURES_DIR") || (Quickshell.env("HOME") + "/Imagens")) + "/hyprlandWallpapers"
 
   property var wallpapers: []
 

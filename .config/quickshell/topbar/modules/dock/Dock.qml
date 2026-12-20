@@ -8,6 +8,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import "../../theme"
 
 PanelWindow {
@@ -29,6 +30,9 @@ PanelWindow {
   // ---------- config visual (o resto) ----------
   property string nerdFont: "JetBrainsMono NF"
   property bool dockVisible: true
+  // true enquanto o launcher estiver aberto: a dock some
+  property bool launcherOpen: false
+  readonly property bool niriSession: (Quickshell.env("NIRI_SOCKET") || "") !== ""
 
   // ---------- IPC ----------
   IpcHandler {
@@ -61,29 +65,18 @@ PanelWindow {
   implicitHeight: iconSize + barMargin * 2
 
   color: "transparent"
-  visible: dock.dockVisible && !dock.autoHidden
-
-  // =====================================================================
-  // ESTADO DO WORKSPACE
-  // =====================================================================
+  visible: dock.dockVisible && !dock.autoHidden && !dock.launcherOpen
 
   QtObject {
     id: workspaceState
-
     property int windows: 0
   }
 
-  readonly property bool autoHidden: workspaceState.windows > 0
+  readonly property bool autoHidden: !dock.niriSession && workspaceState.windows > 0
 
   Process {
     id: workspaceProc
-
-    command: [
-      "bash",
-      "-c",
-      "hyprctl activeworkspace -j"
-    ]
-
+    command: ["hyprctl", "activeworkspace", "-j"]
     stdout: StdioCollector {
       onStreamFinished: {
         try {
@@ -98,13 +91,10 @@ PanelWindow {
 
   Timer {
     interval: 300
-    running: true
+    running: !dock.niriSession
     repeat: true
     triggeredOnStart: true
-
-    onTriggered: {
-      workspaceProc.running = true
-    }
+    onTriggered: workspaceProc.running = true
   }
 
   // =====================================================================
@@ -184,63 +174,14 @@ readonly property var dockApps: [
   })
 
   // =====================================================================
-  // CLIENTES DO HYPRLAND
+  // JANELAS ABERTAS PELO PROTOCOLO WAYLAND
   // =====================================================================
-
-  QtObject {
-    id: clientsState
-
-    property var classes: []
-  }
-
-  Process {
-    id: clientsProc
-
-    command: [
-      "bash",
-      "-c",
-      "hyprctl clients -j"
-    ]
-
-    stdout: StdioCollector {
-      onStreamFinished: {
-        try {
-          const data = JSON.parse(this.text)
-
-          clientsState.classes = data.map(
-            c => c.initialClass || c.class || ""
-          )
-        } catch (e) {
-          // Mantém o último estado conhecido.
-        }
-      }
-    }
-  }
-
-  Timer {
-    interval: 1000
-    running: true
-    repeat: true
-    triggeredOnStart: true
-
-    onTriggered: {
-      clientsProc.running = true
-    }
-  }
-
   function isRunning(appClass) {
-    const re = new RegExp("^(" + appClass + ")$")
-    return clientsState.classes.some(
-      cls => re.test(cls)
-    )
+    return ToplevelManager.toplevels.values.some(t => t.appId === appClass)
   }
 
   Process {
     id: launchProc
-  }
-
-  Process {
-    id: focusProc
   }
 
   Process {
@@ -249,15 +190,9 @@ readonly property var dockApps: [
 
   function launchOrFocus(app) {
     if (dock.isRunning(app.class)) {
-      focusProc.command = [
-        "bash",
-        "-c",
-        "hyprctl dispatch focuswindow 'class:^(" +
-        app.class +
-        ")$'"
-      ]
-
-      focusProc.running = true
+      const existing = ToplevelManager.toplevels.values.find(t => t.appId === app.class)
+      if (existing)
+        existing.activate()
     } else {
       launchProc.command = app.exec
       launchProc.running = true

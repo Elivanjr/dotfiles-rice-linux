@@ -23,6 +23,9 @@
 //            O nome do app selecionado aparece em rosa no topo.
 //            Digitar filtra | setas movem | Enter abre | Esc limpa/fecha
 //   Música : player MPRIS (primeiro item da grade).
+//   Áudio  : saídas de som; ao conectar um dispositivo externo (Bluetooth,
+//            USB, HDMI/DP) o som vai automaticamente para ele e volta à
+//            saída interna ao desconectar. Auto ligado/desligado na tela.
 //   Wallpaper : galeria da pasta de wallpapers; clicar aplica com
 //               waypaper --wallpaper <arquivo>
 //   Meus arquivos : navegador de pastas (começa na home); pasta entra,
@@ -61,6 +64,7 @@ import Quickshell.Services.Mpris
 import "ui"
 import "core"
 import "system/settings"
+import "apps/audio"
 import "apps/chat"
 import "apps/news"
 import "apps/workspaces"
@@ -75,6 +79,7 @@ import "apps/focus"
 import "apps/wallpaper"
 import "apps/files"
 import "apps/downloader"
+import "apps/converter"
 import "apps/ssh"
 import "apps/ai"
 import "apps/screenshare"
@@ -84,7 +89,7 @@ PanelWindow {
 
   property bool panelOpen: false
 
-  // "menu", "music", "wall", "files", "foco", "share", "ssh", "ai", "settings",
+  // "menu", "music", "audio", "wall", "files", "foco", "share", "ssh", "ai", "settings",
   // "calc", "sched", "dl", "clip", "snake", "chat", "info"
   property string view: "menu"
 
@@ -104,7 +109,7 @@ PanelWindow {
 
   // wallpaper do celular (fundo da tela de vidro, atrás dos apps)
   property string celularBg:
-    Quickshell.env("HOME") + "/Imagens/celularBG/cute.png"
+    (Quickshell.env("XDG_PICTURES_DIR") || (Quickshell.env("HOME") + "/Imagens")) + "/celularBG/cute.png"
 
   // opacidade do véu preto entre o wallpaper e os ícones (0 = nenhum, 1 = preto)
   property real wallDim: 0.55
@@ -378,6 +383,9 @@ PanelWindow {
   // Player MPRIS e relógio
   readonly property MusicApp music: MusicApp { phone: root }
 
+  // Roteamento automático de áudio (pactl/PipeWire): saída conectada no momento
+  readonly property AudioRouterApp audio: AudioRouterApp { phone: root }
+
   // Bateria, Wi-Fi, Bluetooth da barra de status
   readonly property SystemStatus sys: SystemStatus { phone: root }
 
@@ -401,6 +409,9 @@ PanelWindow {
 
   // Baixador (yt-dlp)
   readonly property DownloaderApp dl: DownloaderApp { phone: root }
+
+  // Conversor de arquivos (imagem, RAW, PDF, áudio e vídeo)
+  readonly property ConverterApp conv: ConverterApp { phone: root }
 
   // Notícias RSS
   readonly property NewsApp news: NewsApp { phone: root }
@@ -574,6 +585,7 @@ PanelWindow {
 
       MenuView { phone: root }
       MusicView { phone: root }
+      AudioView { phone: root }
       ShareView { phone: root }
       FocusView { phone: root }
       FilesView { phone: root }
@@ -585,6 +597,7 @@ PanelWindow {
       CalcView { phone: root }
       ScheduleView { phone: root }
       DownloadView { phone: root }
+      ConverterView { phone: root }
       NewsView { phone: root }
       WorkspacesView { phone: root }
       BolsaView { phone: root }

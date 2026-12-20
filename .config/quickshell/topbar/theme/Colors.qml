@@ -35,21 +35,23 @@ Singleton {
 		}
 	}
 
-	// papéis do Material 3 que a topbar usa — surface_container/source_color
-	// espelham o que o style.css da waybar do usuário usa (@color15/@source_color)
-	// pra fundo e texto dos módulos; outline/primary seguem os mesmos que já
-	// estavam (texto apagado / cor de destaque).
+	// Papéis semânticos do Material 3. `source_color` é a cor-semente do
+	// wallpaper e não deve ser usada como texto em temas claros.
 	component Md3: JsonObject {
 		property string surface: "#12141a"
 		property string surface_container: "#1c1e26"
 		property string on_surface: "#f2f0ea"
+		property string on_surface_variant: "#c5c6c9"
 		property string source_color: "#f2f0ea"
 		property string outline: "#9aa08f"
 		property string primary: "#8fbf6b"
+		property string secondary: "#8f9a86"
 		property string surface_container_high: "#262932"
 		property string surface_container_highest: "#31343d"
 		property string on_primary: "#1a3a0a"
+		property string on_secondary: "#182017"
 		property string outline_variant: "#44483f"
 		property string error: "#ffb4ab"
+		property string on_error: "#3b0907"
 	}
 }

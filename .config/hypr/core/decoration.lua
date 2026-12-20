@@ -1,4 +1,4 @@
-local colors = require("core.colors")
+local colors = require("colors")
 -- =========================================================
 --____  _               _ _
 -- |  _ \(_)             (_) |
@@ -36,7 +36,7 @@ hl.config({
 	},
 
 	decoration = {
-		rounding = 10, --8
+		rounding = 0, --8
 
 		glow = {
 			enabled = false,

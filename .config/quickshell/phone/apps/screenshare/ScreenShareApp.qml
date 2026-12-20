@@ -85,6 +85,11 @@ Scope {
   }
 
   function refreshShare() {
+    if ((Quickshell.env("NIRI_SOCKET") || "") !== "") {
+      shareChecking = false;
+      shareStatus = "Compartilhamento de tela avançado está disponível apenas no Hyprland.";
+      return;
+    }
     shareChecking = true;
     shareProc.running = true;
   }
@@ -99,6 +104,10 @@ Scope {
   }
 
   function shareChoose() {
+    if ((Quickshell.env("NIRI_SOCKET") || "") !== "") {
+      shareStatus = "Esta ação altera monitores via API do Hyprland e não está disponível no Niri.";
+      return;
+    }
     const o = shareOpts[shareSel];
 
     if (!o)

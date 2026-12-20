@@ -113,7 +113,7 @@ PanelWindow {
   readonly property color cBg: Colors.md3.surface_container
   readonly property color cItem: Colors.md3.surface_container_high
   readonly property color cItemHi: Colors.md3.surface_container_highest
-  readonly property color cText: Colors.md3.source_color
+  readonly property color cText: Colors.md3.on_surface
   readonly property color cMuted: Colors.md3.outline
   readonly property color cLine: Colors.md3.outline_variant
   readonly property color cAccent: Colors.md3.primary

@@ -132,7 +132,7 @@ Scope {
         settings.setCardImage = qrPath;
         settings.setCardOn = true;
       } else {
-        settings.setShowCard("QR Code indisponível", "Instale o qrencode (pacman -S qrencode) para gerar o QR Code.");
+        settings.setShowCard("QR Code indisponível", "Instale o qrencode no gerenciador de pacotes da sua distribuição para gerar o QR Code.");
       }
     }
   }

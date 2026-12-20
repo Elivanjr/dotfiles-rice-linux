@@ -30,6 +30,18 @@ Scope {
       capturesKeys: true
     },
     AppDescriptor {
+      appId: "audio"
+      viewId: "audio"
+      logic: phone.audio
+      name: "Áudio"
+      glyph: "speaker"
+      tileColor: "#3f7fd6"
+      keywords: ["áudio", "audio", "som", "saída", "saida", "sink", "bluetooth", "fone", "headset", "hdmi", "usb", "roteamento", "automático", "dispositivo"]
+      showInMenu: true
+      capturesKeys: true
+      enterAction: function () { phone.audio.audioEnter(); }
+    },
+    AppDescriptor {
       appId: "news"
       viewId: "news"
       logic: phone.news
@@ -60,7 +72,7 @@ Scope {
       glyph: "image"
       tileColor: "#5b6fd6"
       keywords: ["workspace", "workspaces", "janelas", "mover", "área de trabalho", "area de trabalho", "hyprland", "desktop"]
-      showInMenu: true
+      showInMenu: (Quickshell.env("NIRI_SOCKET") || "") === ""
       capturesKeys: true
       enterAction: function () { phone.workspaces.wsEnter(); }
     },
@@ -146,6 +158,19 @@ Scope {
       keywords: ["baixar", "download", "youtube", "yt-dlp", "video", "vídeo"]
       showInMenu: true
       capturesKeys: true
+    },
+    AppDescriptor {
+      appId: "converter"
+      viewId: "conv"
+      logic: phone.conv
+      name: "Conversor"
+      glyph: "convert"
+      glyphSize: 20
+      tileColor: "#7b61d9"
+      keywords: ["conversor", "converter", "conversão", "conversao", "formatos", "imagem", "imagens", "raw", "nef", "cr2", "arw", "dng", "pdf", "svg", "áudio", "audio", "vídeo", "video", "png", "jpg", "jpeg", "webp", "avif", "jxl", "heic", "tiff", "gif", "mp3", "wav", "flac", "opus", "mp4", "webm", "mkv"]
+      showInMenu: true
+      capturesKeys: true
+      enterAction: function () { phone.conv.convEnter(); }
     },
     AppDescriptor {
       appId: "clipboard"

@@ -1,4 +1,6 @@
-//@ pragma IconTheme candy-icons
+// candy-icons não está instalado nesta máquina; Papirus-Dark fornece os
+// ícones do tray/Blueman e mantém fallback para hicolor.
+//@ pragma IconTheme Papirus-Dark
 //@ pragma UseQApplication
 //Obs: isso foi vibecodado, entao até eu entender como o Quickshell funciona, não use isso. Ou use se for maluco...
 //
@@ -19,6 +21,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import Quickshell.Services.UPower
 import Quickshell.Services.Pipewire
@@ -33,16 +36,15 @@ import "modules/dock" as DockModule
 import "modules/launcher" as Launcher
 import "modules/notifications" as Notifications
 import "modules/quicksettings" as QuickSettingsModule
-
 ShellRoot {
   id: root
 
   // ---------- paleta / config ----------
   // mapeamento de cores igual ao style.css da waybar do usuário:
-  // fundo de módulo = @color15 (surface_container), texto = @source_color,
+  // fundo de módulo = surface_container, texto = on_surface,
   // destaque = @color2/@foreground (primary) — todos opacos, sem alpha-blend.
   readonly property color colModBg: Theme.Colors.md3.surface_container
-  readonly property color colText: Theme.Colors.md3.source_color
+  readonly property color colText: Theme.Colors.md3.on_surface
   readonly property color colMuted: Theme.Colors.md3.outline
   readonly property color colAccent: Theme.Colors.md3.primary
   readonly property int barHeight: 39
@@ -59,6 +61,7 @@ ShellRoot {
   readonly property string nerdFont: "JetBrainsMono NF"
   // controla se a barra está visível — alternado via IPC
   property bool barVisible: true
+  readonly property bool niriSession: (Quickshell.env("NIRI_SOCKET") || "").length > 0
 
   // ---------- IPC: permite esconder/mostrar a barra via keybind do Hyprland ----------
   IpcHandler {
@@ -423,7 +426,7 @@ ShellRoot {
   readonly property var windowRewrite: ({
     "^$": " Desktop",
 
-    "^brave-origin$": "󰖟 Brave",
+    "^brave-origin$": "\ue63c Brave",  // rev6: ícone Brave do Font Awesome 6 Brands
     "^brave-lodlkdfmihgonocnmddehnfgiljnadcf-Default$": " Twitter",
     "^brave-agimnkijcaahngcdmfeangaknmldooml-Default$": " YouTube",
     "^brave-eolojifegfdgeabmkemdoiojfffjoabd-Default$": "󱨎 Cajuí",
@@ -457,10 +460,14 @@ ShellRoot {
     "^steam_app_367520$": " Hollow Knight",
     "^steam_app_1262600$": " Need for Speed Rivals",
     "^steam_app_940910$": " Minoria",
+    "^steam_app_4150720$": " Drunken Goddess Reflux",
+    "^steam_app_1372280$": " MELTY BLOOD: TYPE LUMINA",
+    "^speed\\.exe$": " Need for Speed: Most Wanted (2005)",
 
     "^teamspeak-client$": " Teamspeak",
     "^blueman-manager$": " Config. Bluetooth",
     "^(io.github.airctl)$": "  Config. Wifi",
+    "^nm-connection-editor$": "  Config. Rede",
     "^(org.telegram.desktop)$": " Telegram",
 
     "^(org.gnome.seahorse.Application)$": "󰢬 Seahorse",
@@ -470,8 +477,6 @@ ShellRoot {
     "^(md.obsidian.Obsidian)$": " Obsidian",
 
     "^waypaper$": "󰸉 Waypaper",
-    "^(com.obsproject.Studio)$": "󰟞 OBS Studio",
-    "^hyprland-share-picker$": " Config. Transmitir",
     "^geany$": "󰼙 Geany",
 
     "^mpv$": "󰨜 mpv",
@@ -507,26 +512,70 @@ ShellRoot {
     "^io.missioncenter.MissionCenter$": " Tarefas",
     "^CoppeliaSim$": "  CoppeliaSim",
     "^kopuz$": "󰝚 Kopuz",
-    "^org.yuzu_emu.yuzu$": " Yuzu",
+    "^org.yuzu_emu.yuzu$": "󰟡 Yuzu",
     "^eden$": "󱁕 Eden",
     "^org.kde.ark$": " Ark",
     "^blueman-sendto$": " Enviar",
     "^brave-lgnggepjiihbfdbedefdhcffnmhcahbm-Default$": " Reddit",
     "^brave-aghbiahbpaijignceidepookljebhfak-Default$": " Google Drive",
     "^brave-phiplkpmnmopngnocnhkaipfeimnlbcj-Default$": "󰌻 LinkedIn",
+    "^brave-mmeehehndneccapbdneekdoepkhjpbln-Default$": "󰏣 pixiv",
+    "^brave-kippjfofjhjlffjecoapiogbkgbpmgej-Default$": " Facebook",
+    "^brave-paainpibinpndbipokeioikegkadnhga-Default$": " Gemini",
+    "^brave-bnhbifajojoipabbjfhjjmjfifbjhmbd-Default$": "Tiktok",
+    "^brave-bbmkmhphghkpmifejfjioolopfdeeijc-Default$": " Tsukimi",
+    "^brave-comkdlimbkhemidbbpchhepidbmjpnhh-Default": " Twitch",
     "^com.heroicgameslauncher.hgl$": "󱢿 Heroic",
+    "^VirtualBox Manager$": "VirtualBox",
 
+    "^ai.storyteller.artcraft-launcher$": " ArtCraft",
     "^ai.storyteller.photocraft$": " PhotoCraft",
     "^ai.storyteller.filmcraft$": " FilmCraft",
+    "^ai.storyteller.vectorcraft$": " VectorCraft",
     "^ai.storyteller.pdfcraft$": " PdfCraft",
-    "^ai.storyteller.wordcraft$": " Wordcraft"
+    "^ai.storyteller.wordcraft$": " Wordcraft",
+    "^ai.storyteller.gridcraft$": "󱎏 Gridcraft",
+    "^ai.storyteller.deckcraft": "󰈧 DeckCraft",
+    "^ai.storyteller.figcraft$": " FigCraft",
+
+    "^re.fossplant.songrec$": "󰎇 SongRec",
+    "^org.ladybird.Ladybird$": " Ladybird",
+    "^br-com-vinyanalista-portugol-ide-Aplicativo$": "  Portugol",
+    "^brave-llllllpjgiheefdmfgegpedcifjimbgn-Default$": "WebToon"
   })
 
+  // ---------- modo Resize (submap do Hyprland) ----------
+  // O Hyprland emite o evento "submap>>NOME" no socket2 sempre que o submap
+  // muda (NOME vazio = voltou pro padrão). O Quickshell repassa isso em
+  // Hyprland.rawEvent. Se o seu submap de resize tiver outro nome no
+  // hyprland.lua (hl.define_submap("NOME", ...)), mude só a linha abaixo.
+  readonly property string resizeSubmapName: "resize"
+  property string currentSubmap: ""
+  readonly property bool resizeActive:
+    currentSubmap.toLowerCase() === resizeSubmapName.toLowerCase()
+
+  Connections {
+    target: Hyprland
+    enabled: !root.niriSession
+
+    function onRawEvent(event) {
+      if (event.name === "submap") {
+        root.currentSubmap = event.data.trim();
+      } else if (event.name === "configreloaded") {
+        // recarregar a config derruba qualquer submap ativo
+        root.currentSubmap = "";
+      }
+    }
+  }
+
   function windowLabel() {
-    const top = Hyprland.activeToplevel;
-    const cls = (top && top.wayland)
-      ? (top.wayland.appId || "")
-      : "";
+    // modo Resize ativo: o nome da janela vira "Resize"
+    if (root.resizeActive) {
+      return "󰩨 Resize";
+    }
+
+    const top = ToplevelManager.toplevels.values.find(t => t.activated);
+    const cls = top ? (top.appId || "") : "";
 
     for (const pattern in root.windowRewrite) {
       if (new RegExp(pattern).test(cls)) {
@@ -734,24 +783,34 @@ ShellRoot {
 
         spacing: root.moduleSpacing
 
-        // ---- custom/launcher (agora um LauncherPanel nativo, não rofi) ----
+        // ---- ícone do launcher (somente visual; abertura via IPC/atalho) ----
 
         Pill {
+          mouseEnabled: false
+
           ModText {
             text: "\uf385"
             color: root.colText
             font.pixelSize: 24
           }
-
-          onClicked: root.launcherOpen = !root.launcherOpen
         }
 
         // ---- hyprland/window ----
 
         Pill {
+          // rev9: ícone do Brave como imagem na pílula da janela
+          Image {
+            visible: root.windowLabel().indexOf("\ue63c") === 0
+            Layout.preferredWidth: 14
+            Layout.preferredHeight: 14
+            sourceSize.width: 14
+            sourceSize.height: 14
+            source: Qt.resolvedUrl("assets/brave-light.svg")
+          }
+
           ModText {
-            text: root.windowLabel()
-            color: root.colText
+            text: root.windowLabel().replace(/^\ue63c\s*/, "")
+            color: root.resizeActive ? root.colAccent : root.colText
             elide: Text.ElideRight
 
             Layout.maximumWidth: 260
@@ -761,6 +820,7 @@ ShellRoot {
         // ---- hyprland/workspaces (ícones antigos da waybar, por número) ----
         Pill {
           id: wsPill
+          visible: !root.niriSession
           mouseEnabled: false // deixa cada ícone receber o próprio clique
 
           // codepoints exatos tirados do format-icons da waybar do usuário
@@ -774,7 +834,9 @@ ShellRoot {
             "7": " ",
             "8": " ",
             "9": " ",
-            "10": " "
+            "10": " ",
+            "11": " ",
+            "12": " "
           })
 
           Repeater {
@@ -1106,7 +1168,7 @@ ShellRoot {
     }
   }
 
-  // ---------- LauncherPanel (aberto/fechado pelo clique no ícone ou via IPC) ----------
+  // ---------- LauncherPanel (aberto/fechado via IPC/atalho) ----------
   Variants {
     model: Quickshell.screens
 
@@ -1155,13 +1217,13 @@ ShellRoot {
     }
   }
 
-  // ---------- WinBar (barra de tarefas estilo Windows 10) ----------
+  // ---------- NeedyBar (barra inferior estilo Windows 98, paleta Needy) ----------
   // só aparece quando winBarMode está ligado; o botão de trocar existe
   // nas duas barras e o IPC "bar" faz o mesmo por keybind.
   Variants {
     model: Quickshell.screens
 
-    Bar.WinBar {
+    Bar.NeedyBar {
       required property var modelData
       screenRef: modelData
       visible: root.barVisible && root.winBarMode
@@ -1170,13 +1232,22 @@ ShellRoot {
       windowRewrite: root.windowRewrite
       battery: root.battery
       volumePct: root.volumePct
+      micVolumePct:
+        (root.source && root.source.ready && root.source.audio)
+          ? Math.round(root.source.audio.volume * 100)
+          : 0
+      micMuted: root.micMuted
       muted: root.muted
       hasNetwork: !!root.activeDevice
       isWired: !!root.activeDevice && root.activeDevice.type === DeviceType.Wired
       notifOpen: root.notifCenterOpen
       quickOpen: root.quickSettingsOpen
 
-      onStartClicked: root.launcherOpen = !root.launcherOpen
+      mediaPlayer: root.mediaPlayer
+      mediaIsMpv: root.mediaIsMpv
+      netGlyph: root.netGlyph
+      btGlyph: root.btGlyph
+      batteryGlyph: root.batteryGlyph
       onNotifClicked: root.notifCenterOpen = !root.notifCenterOpen
       onSwitchClicked: root.winBarMode = false
       onNetworkClicked: root.quickSettingsOpen = !root.quickSettingsOpen
@@ -1190,15 +1261,15 @@ ShellRoot {
   // quando o workspace atual fica vazio (janela fechada ou troca de
   // workspace) — lógica de auto-hide fica dentro do Dock.qml.
   // no modo Windows 10 o Dock não existe (a WinBar ocupa o rodapé)
-  Variants {
-    model: root.winBarMode ? [] : Quickshell.screens
+//DOCKOFF//   Variants {
+//DOCKOFF//     model: root.winBarMode ? [] : Quickshell.screens
 
-    DockModule.Dock {
-      required property var modelData
-      screenRef: modelData
-      nerdFont: root.nerdFont
-    }
-  }
+//DOCKOFF//     DockModule.Dock {
+//DOCKOFF//       required property var modelData
+//DOCKOFF//       screenRef: modelData
+//DOCKOFF//       nerdFont: root.nerdFont
+//DOCKOFF//     }
+//DOCKOFF//   }
 
   // ---------- QuickSettings (Wi-Fi + Bluetooth estilo GNOME) ----------
   Variants {
@@ -1234,3 +1305,4 @@ ShellRoot {
     }
   }
 }
+

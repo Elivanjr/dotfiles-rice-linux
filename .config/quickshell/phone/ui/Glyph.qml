@@ -407,6 +407,54 @@ Canvas {
       ctx.lineTo(19, 7);
       ctx.stroke();
       break;
+
+    case "speaker":
+      ctx.beginPath();
+      ctx.moveTo(3.5, 9.5);
+      ctx.lineTo(7.5, 9.5);
+      ctx.lineTo(12.5, 5);
+      ctx.lineTo(12.5, 19);
+      ctx.lineTo(7.5, 14.5);
+      ctx.lineTo(3.5, 14.5);
+      ctx.closePath();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(13, 12, 3.6, -Math.PI / 4, Math.PI / 4);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(13, 12, 6.8, -Math.PI / 4, Math.PI / 4);
+      ctx.stroke();
+      break;
+
+    case "convert":
+      // seta de cima (→)
+      ctx.beginPath();
+      ctx.moveTo(4.5, 9);
+      ctx.lineTo(17, 9);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(15.5, 5.2);
+      ctx.lineTo(19.5, 9);
+      ctx.lineTo(15.5, 12.8);
+      ctx.closePath();
+      ctx.fill();
+
+      // seta de baixo (←)
+      ctx.beginPath();
+      ctx.moveTo(19.5, 15);
+      ctx.lineTo(7, 15);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(8.5, 11.2);
+      ctx.lineTo(4.5, 15);
+      ctx.lineTo(8.5, 18.8);
+      ctx.closePath();
+      ctx.fill();
+      break;
     }
 
     ctx.restore();

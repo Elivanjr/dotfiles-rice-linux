@@ -1,28 +1,29 @@
-// LauncherPanel.qml — launcher nativo do Quickshell, no lugar do rofi.
+// LauncherPanel.qml — launcher nativo do Quickshell, estilo gaveta de apps
+// do One UI (Samsung) em modo paisagem.
 //
-// Substitui ~/.config/rofi/runner.sh. 3 modos:
-//   DRUN   -> aplicativos instalados (via DesktopEntries, o índice nativo
-//             do Quickshell — não faz parsing manual de .desktop)
-//   Files  -> navegador de diretórios de verdade (não é busca fuzzy):
-//             mostra o diretório atual, ".." pra subir, pastas e arquivos.
-//             Ao ativar um arquivo, abre com `xdg-open` (cai no app padrão
-//             do sistema pro tipo — imagem abre no visualizador padrão, etc).
-//   Window -> janelas abertas no Hyprland (foca via Hyprland.dispatch)
+// Visual: tela cheia em cima de tudo (layer Overlay) EXCETO a topbar, que
+// continua visível e clicável. O fundo é um véu translúcido; o desfoque de
+// verdade (wallpaper/janelas atrás) vem do compositor via layer_rule do
+// Hyprland (veja o bloco no fim deste comentário).
 //
-// Instalação: já está em ~/.config/quickshell/topbar/LauncherPanel.qml
-// (arquivos no mesmo diretório do shell.qml viram componentes automaticamente
-// — é por isso que o shell.qml só precisa escrever "LauncherPanel { ... }").
+// Modos (mesmos de antes, trocam por Tab / Ctrl+1..3 / clique nos ícones):
+//   DRUN   -> aplicativos (DesktopEntries). Ordenação: A–Z ou Mais usados.
+//             O contador de uso e a ordenação escolhida ficam salvos em
+//             ~/.local/state/quickshell-launcher/usage.json
+//   Files  -> navegador de pastas (xdg-open nos arquivos)
+//   Window -> janelas abertas no Hyprland
 //
-// Atalhos: digite pra filtrar · ↑/↓ navega · Enter ativa (ou entra na pasta)
-// · Backspace com busca vazia sobe um diretório (só no modo Files) · Tab
-// troca de modo · Esc fecha · clique fora fecha.
+// Atalhos: digite pra filtrar · setas navegam na grade · Enter ativa ·
+// Backspace com busca vazia sobe uma pasta (Files) · Tab troca de modo ·
+// Ctrl+1/2/3 vai direto pro modo · Esc ou clique fora fecha.
 //
-// Ícones: usa Quickshell.iconPath(nome, true) — a variante "check", que
-// devolve string vazia se o ícone não existe no tema em vez do quadrado
-// roxo/preto de "textura quebrada". Quando fica vazia, cai num glifo da
-// Nerd Font em vez de mostrar esse quadrado corrompido.
-//
-// Cores: 100% Colors.md3 (gerado pelo matugen a partir do Colors.qml).
+// Blur no hyprland.lua (precisa de decoration.blur.enabled = true):
+//   hl.layer_rule({
+//     name = "quickshell-launcher-blur",
+//     match = { namespace = "quickshell:launcher" },
+//     blur = true,
+//     ignore_alpha = 0,
+//   })
 
 import QtQuick
 import QtQuick.Layouts
@@ -30,7 +31,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import Quickshell.Wayland
-import Quickshell.Hyprland
 import "../../theme"
 
 PanelWindow {
@@ -40,11 +40,14 @@ PanelWindow {
   property bool panelOpen: false
   signal closeRequested()
 
-  // repassados pelo shell.qml pra combinar com o resto da topbar —
-  // têm defaults sensatos caso seja usado sozinho
+  // repassados pelo shell.qml pra combinar com o resto da topbar
   property string nerdFont: "JetBrainsMono NF"
   property int barHeight: 39
   property int barMargin: 6
+
+  // espaço reservado no topo pra topbar continuar visível (barra + margem
+  // de cima + um respiro). Ajuste se a sua topbar ocupar outra altura.
+  property int topInset: barHeight + barMargin * 2
 
   screen: screenRef
   visible: panelOpen
@@ -54,6 +57,10 @@ PanelWindow {
   WlrLayershell.keyboardFocus: panelOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
   WlrLayershell.namespace: "quickshell:launcher"
 
+  // ignora a exclusive zone da topbar e usa a margem manual abaixo,
+  // assim o painel não depende de como a topbar reserva espaço
+  exclusionMode: ExclusionMode.Ignore
+
   anchors {
     top: true
     bottom: true
@@ -61,18 +68,18 @@ PanelWindow {
     right: true
   }
 
+  margins {
+    top: launcher.topInset
+  }
+
   // ---------- paleta ----------
-  // Paleta visual inspirada no Rofi da referência: vidro/transparência,
-  // borda discreta e destaque sólido apenas no item selecionado.
-  readonly property color colCardBg: Qt.alpha(Colors.md3.surface, 0.68)
-  readonly property color colRowBg: Qt.alpha(Colors.md3.surface_container, 0.34)
-  readonly property color colText: Colors.md3.source_color
-  readonly property color colMuted: Qt.alpha(Colors.md3.source_color, 0.72)
+  readonly property color colScrim: Qt.alpha(Colors.md3.surface, 0.52)
+  readonly property color colPill: Qt.alpha(Colors.md3.surface_container, 0.78)
+  readonly property color colText: Colors.md3.on_surface
+  readonly property color colMuted: Colors.md3.on_surface_variant
   readonly property color colAccent: Colors.md3.primary
 
   // ---------- ícones sem quadrado roxo/preto quebrado ----------
-  // iconPath(nome, true) -> "" se o ícone não existir no tema (em vez da
-  // textura de "faltando"). Quando vem vazio, o delegate cai pro glyph.
   function resolveIcon(name) {
     if (!name)
       return "";
@@ -83,11 +90,17 @@ PanelWindow {
   property string mode: "drun" // drun | files | window
   property string query: ""
   property var results: []
+  property real reveal: 0 // 0 -> 1 na animação de abertura
 
   readonly property var modes: [
     { id: "drun", label: "Apps", icon: "\uf00a" },
     { id: "files", label: "Arquivos", icon: "\uf07c" },
     { id: "window", label: "Janelas", icon: "\uf108" }
+  ]
+
+  readonly property var sortOptions: [
+    { id: "alpha", label: "A–Z" },
+    { id: "usage", label: "Mais usados" }
   ]
 
   readonly property var placeholders: ({
@@ -103,7 +116,17 @@ PanelWindow {
   function resetState() {
     query = "";
     searchInput.text = "";
-    resultsList.currentIndex = 0;
+    resultsGrid.currentIndex = 0;
+  }
+
+  NumberAnimation {
+    id: revealAnim
+    target: launcher
+    property: "reveal"
+    from: 0
+    to: 1
+    duration: 170
+    easing.type: Easing.OutCubic
   }
 
   onPanelOpenChanged: {
@@ -113,22 +136,74 @@ PanelWindow {
         loadDirectory(currentDir);
       recomputeResults();
       searchInput.forceActiveFocus();
+      revealAnim.restart();
     }
   }
 
   function switchMode(newMode) {
     mode = newMode;
-    resultsList.currentIndex = 0;
+    resultsGrid.currentIndex = 0;
     if (mode === "files" && dirEntries.length === 0)
       loadDirectory(currentDir);
     recomputeResults();
   }
 
   // =====================================================================
-  // DRUN — aplicativos (DesktopEntries é o índice nativo do Quickshell,
-  // já ignora Hidden/NoDisplay sozinho)
+  // USO / ORDENAÇÃO — contador por app, salvo em JSON
   // =====================================================================
-  readonly property string drunFallbackGlyph: "\uf085" // fa-cogs (app genérico)
+  property string sortMode: "alpha" // alpha | usage
+  property var usage: ({}) // { desktopEntryId: vezesAberto }
+
+  readonly property string stateDir: Quickshell.env("HOME") + "/.local/state/quickshell-launcher"
+
+  Component.onCompleted: {
+    Quickshell.execDetached({ command: ["mkdir", "-p", launcher.stateDir] });
+  }
+
+  FileView {
+    id: usageFile
+    path: launcher.stateDir + "/usage.json"
+    printErrors: false
+
+    onLoaded: {
+      try {
+        const data = JSON.parse(usageFile.text());
+        launcher.usage = data.counts || {};
+        if (data.sort === "alpha" || data.sort === "usage")
+          launcher.sortMode = data.sort;
+      } catch (e) {
+        // arquivo vazio/corrompido: começa do zero
+      }
+      launcher.recomputeResults();
+    }
+  }
+
+  function saveState() {
+    usageFile.setText(JSON.stringify({ sort: sortMode, counts: usage }));
+  }
+
+  function bumpUsage(id) {
+    if (!id)
+      return;
+    const next = Object.assign({}, usage);
+    next[id] = (next[id] || 0) + 1;
+    usage = next;
+    saveState();
+  }
+
+  function setSortMode(newSort) {
+    if (sortMode === newSort)
+      return;
+    sortMode = newSort;
+    saveState();
+    resultsGrid.currentIndex = 0;
+    recomputeResults();
+  }
+
+  // =====================================================================
+  // DRUN — aplicativos
+  // =====================================================================
+  readonly property string drunFallbackGlyph: "\uf085" // fa-cogs
 
   function drunResults(q) {
     const needle = q.toLowerCase();
@@ -139,13 +214,21 @@ PanelWindow {
         || (e.comment || "").toLowerCase().indexOf(needle) !== -1;
     });
 
-    list.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    list.sort((a, b) => {
+      if (launcher.sortMode === "usage") {
+        const diff = (launcher.usage[b.id] || 0) - (launcher.usage[a.id] || 0);
+        if (diff !== 0)
+          return diff;
+      }
+      return (a.name || "").localeCompare(b.name || "");
+    });
 
     return list.map((e) => ({
       label: e.name || e.id,
       iconSource: resolveIcon(e.icon),
       glyph: drunFallbackGlyph,
       activate: () => {
+        launcher.bumpUsage(e.id);
         e.execute();
         closeLauncher();
       }
@@ -153,7 +236,7 @@ PanelWindow {
   }
 
   // =====================================================================
-  // WINDOW — janelas abertas via Hyprland
+  // WINDOW — janelas via protocolo Wayland (Hyprland, Niri e outros)
   // =====================================================================
   readonly property string windowFallbackGlyph: "\uf2d0" // fa-window-restore
 
@@ -165,40 +248,22 @@ PanelWindow {
 
   function windowResults(q) {
     const needle = q.toLowerCase();
-    let list = Hyprland.toplevels.values.filter((t) => {
-      const appId = (t.wayland && t.wayland.appId) || "";
+    let list = ToplevelManager.toplevels.values.filter((t) => {
+      const appId = t.appId || "";
       if (!needle) return true;
       return (t.title || "").toLowerCase().indexOf(needle) !== -1
         || appId.toLowerCase().indexOf(needle) !== -1;
     });
 
     return list.map((t) => {
-      const appId = (t.wayland && t.wayland.appId) || "";
+      const appId = t.appId || "";
       return {
         label: t.title || appId || "(sem título)",
         iconSource: iconForAppId(appId),
         glyph: windowFallbackGlyph,
         activate: () => {
-          // No Hyprland em modo Lua, não usamos a sintaxe textual antiga
-          // de Hyprland.dispatch("workspace ..."). O próprio objeto de
-          // workspace sabe ativar o workspace corretamente.
-          //
-          // Para a janela, o Toplevel Wayland também possui activate(),
-          // que é a API nativa do Quickshell para pedir foco na janela.
-          const workspace = t.workspace;
-          const toplevel = t.wayland;
-
           closeLauncher();
-
-          Qt.callLater(() => {
-            if (workspace)
-              workspace.activate();
-
-            Qt.callLater(() => {
-              if (toplevel)
-                toplevel.activate();
-            });
-          });
+          Qt.callLater(() => t.activate());
         }
       };
     });
@@ -252,7 +317,7 @@ PanelWindow {
     currentDir = path;
     query = "";
     searchInput.text = "";
-    resultsList.currentIndex = 0;
+    resultsGrid.currentIndex = 0;
     loadDirectory(path);
   }
 
@@ -343,181 +408,257 @@ PanelWindow {
         break;
     }
 
-    if (resultsList.currentIndex >= results.length)
-      resultsList.currentIndex = Math.max(0, results.length - 1);
+    if (resultsGrid.currentIndex >= results.length)
+      resultsGrid.currentIndex = Math.max(0, results.length - 1);
   }
 
   function activateCurrent() {
-    const item = results[resultsList.currentIndex];
+    const item = results[resultsGrid.currentIndex];
     if (item)
       item.activate();
   }
 
-  // ---------- clique fora fecha ----------
+  function moveSelection(delta) {
+    if (results.length === 0)
+      return;
+    resultsGrid.currentIndex = Math.max(0, Math.min(resultsGrid.currentIndex + delta, results.length - 1));
+  }
+
+  // =====================================================================
+  // VISUAL
+  // =====================================================================
+
+  // véu translúcido (o blur real vem do layer_rule do Hyprland)
+  Rectangle {
+    anchors.fill: parent
+    color: launcher.colScrim
+  }
+
+  // clique fora dos itens fecha
   MouseArea {
     anchors.fill: parent
     onClicked: launcher.closeLauncher()
   }
 
-  Rectangle {
-    id: card
+  Item {
+    id: content
 
-    anchors.horizontalCenter: parent.horizontalCenter
-    anchors.verticalCenter: parent.verticalCenter
-
-    width: 450
-    implicitHeight: Math.min(parent.height - 36, 570)
-    height: implicitHeight
-    radius: 13
-    color: launcher.colCardBg
-    border.width: 1
-    border.color: Qt.alpha(launcher.colAccent, 0.70)
-
-    // segura o clique pra não fechar o painel ao interagir com o card
-    MouseArea {
-      anchors.fill: parent
-      onClicked: (mouse) => mouse.accepted = true
-    }
+    anchors.fill: parent
+    opacity: launcher.reveal
+    scale: 0.97 + 0.03 * launcher.reveal
 
     ColumnLayout {
-      id: contentColumn
-
       anchors {
-        left: parent.left
-        right: parent.right
-        top: parent.top
-        leftMargin: 20
-        rightMargin: 20
-        topMargin: 18
-        bottomMargin: 16
+        fill: parent
+        leftMargin: 56
+        rightMargin: 56
+        topMargin: 22
+        bottomMargin: 18
       }
+      spacing: 12
 
-      spacing: 10
-
-      // ---- barra de busca ----
-      Rectangle {
+      // ---- cabeçalho: modos | busca | ordenação ----
+      RowLayout {
         Layout.fillWidth: true
-        height: 36
-        radius: 0
-        color: "transparent"
+        spacing: 16
 
-        RowLayout {
-          anchors {
-            fill: parent
-            leftMargin: 2
-            rightMargin: 2
-          }
-          spacing: 9
+        // modos (esquerda)
+        Item {
+          Layout.fillWidth: true
+          Layout.preferredWidth: 1
+          Layout.minimumWidth: modeRow.implicitWidth
+          implicitHeight: 40
 
-          Text {
-            text: "\uf002" // fa-search
-            font.family: launcher.nerdFont
-            font.pixelSize: 14
-            color: launcher.colMuted
-          }
+          Row {
+            id: modeRow
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 6
 
-          TextInput {
-            id: searchInput
+            Repeater {
+              model: launcher.modes
 
-            Layout.fillWidth: true
-            color: launcher.colText
-            selectionColor: launcher.colAccent
-            font.family: launcher.nerdFont
-            font.pixelSize: 13
-            clip: true
+              Rectangle {
+                required property var modelData
 
-            Keys.onPressed: (event) => {
-              if (event.key === Qt.Key_Escape) {
-                launcher.closeLauncher();
-                event.accepted = true;
-              } else if (event.key === Qt.Key_Down) {
-                resultsList.currentIndex = Math.min(
-                  resultsList.currentIndex + 1,
-                  launcher.results.length - 1
-                );
-                event.accepted = true;
-              } else if (event.key === Qt.Key_Up) {
-                resultsList.currentIndex = Math.max(resultsList.currentIndex - 1, 0);
-                event.accepted = true;
-              } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                launcher.activateCurrent();
-                event.accepted = true;
-              } else if (event.key === Qt.Key_Backspace && searchInput.text.length === 0
-                  && launcher.mode === "files" && launcher.currentDir !== "/") {
-                launcher.navigateUp();
-                event.accepted = true;
-              } else if (event.key === Qt.Key_Tab) {
-                const order = ["drun", "files", "window"];
-                const next = order[(order.indexOf(launcher.mode) + 1) % order.length];
-                launcher.switchMode(next);
-                event.accepted = true;
-              } else if (event.key === Qt.Key_1) {
-                launcher.switchMode("drun");
-                event.accepted = true;
-              } else if (event.key === Qt.Key_2) {
-                launcher.switchMode("files");
-                event.accepted = true;
-              } else if (event.key === Qt.Key_3) {
-                launcher.switchMode("window");
-                event.accepted = true;
+                width: 46
+                height: 38
+                radius: 19
+                color: launcher.mode === modelData.id
+                  ? launcher.colAccent
+                  : launcher.colPill
+
+                Text {
+                  anchors.centerIn: parent
+                  text: modelData.icon
+                  font.family: launcher.nerdFont
+                  font.pixelSize: 15
+                  color: launcher.mode === modelData.id
+                    ? Colors.md3.on_primary
+                    : Qt.alpha(launcher.colText, 0.85)
+                }
+
+                MouseArea {
+                  anchors.fill: parent
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: {
+                    launcher.switchMode(modelData.id);
+                    searchInput.forceActiveFocus();
+                  }
+                }
               }
-            }
-
-            onTextChanged: {
-              launcher.query = text;
-              resultsList.currentIndex = 0;
-              launcher.recomputeResults();
-            }
-
-            Text {
-              visible: searchInput.text.length === 0
-              text: "Search..."
-              color: Qt.alpha(launcher.colText, 0.72)
-              font: searchInput.font
-              anchors.verticalCenter: parent.verticalCenter
             }
           }
         }
-      }
 
-      // ---- abas de modo ----
-      RowLayout {
-        Layout.fillWidth: true
-        Layout.preferredHeight: 42
-        spacing: 12
+        // busca (centro)
+        Rectangle {
+          Layout.preferredWidth: 520
+          Layout.maximumWidth: 520
+          Layout.fillWidth: true
+          height: 44
+          radius: 22
+          color: launcher.colPill
 
-        Repeater {
-          model: launcher.modes
-
-          Rectangle {
-            required property var modelData
-
-            Layout.fillWidth: true
-            Layout.minimumWidth: 58
-            height: 42
-            radius: 8
-            color: launcher.mode === modelData.id
-              ? launcher.colAccent
-              : "transparent"
+          RowLayout {
+            anchors {
+              fill: parent
+              leftMargin: 18
+              rightMargin: 18
+            }
+            spacing: 10
 
             Text {
-              anchors.centerIn: parent
-              text: modelData.icon
+              text: "\uf002" // fa-search
               font.family: launcher.nerdFont
               font.pixelSize: 15
-              color: launcher.mode === modelData.id
-                ? Colors.md3.on_primary
-                : Qt.alpha(launcher.colText, 0.82)
+              color: launcher.colMuted
             }
 
-            MouseArea {
-              anchors.fill: parent
-              acceptedButtons: Qt.LeftButton
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
-              onClicked: {
-                launcher.switchMode(modelData.id);
-                searchInput.forceActiveFocus();
+            TextInput {
+              id: searchInput
+
+              Layout.fillWidth: true
+              color: launcher.colText
+              selectionColor: launcher.colAccent
+              font.family: launcher.nerdFont
+              font.pixelSize: 14
+              clip: true
+
+              Keys.onPressed: (event) => {
+                const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+                const cols = resultsGrid.columns;
+
+                if (event.key === Qt.Key_Escape) {
+                  launcher.closeLauncher();
+                  event.accepted = true;
+                } else if (event.key === Qt.Key_Right) {
+                  launcher.moveSelection(1);
+                  event.accepted = true;
+                } else if (event.key === Qt.Key_Left) {
+                  launcher.moveSelection(-1);
+                  event.accepted = true;
+                } else if (event.key === Qt.Key_Down) {
+                  launcher.moveSelection(cols);
+                  event.accepted = true;
+                } else if (event.key === Qt.Key_Up) {
+                  launcher.moveSelection(-cols);
+                  event.accepted = true;
+                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                  launcher.activateCurrent();
+                  event.accepted = true;
+                } else if (event.key === Qt.Key_Backspace && searchInput.text.length === 0
+                    && launcher.mode === "files" && launcher.currentDir !== "/") {
+                  launcher.navigateUp();
+                  event.accepted = true;
+                } else if (event.key === Qt.Key_Tab) {
+                  const order = ["drun", "files", "window"];
+                  const next = order[(order.indexOf(launcher.mode) + 1) % order.length];
+                  launcher.switchMode(next);
+                  event.accepted = true;
+                } else if (ctrl && event.key === Qt.Key_1) {
+                  launcher.switchMode("drun");
+                  event.accepted = true;
+                } else if (ctrl && event.key === Qt.Key_2) {
+                  launcher.switchMode("files");
+                  event.accepted = true;
+                } else if (ctrl && event.key === Qt.Key_3) {
+                  launcher.switchMode("window");
+                  event.accepted = true;
+                }
+              }
+
+              onTextChanged: {
+                launcher.query = text;
+                resultsGrid.currentIndex = 0;
+                launcher.recomputeResults();
+              }
+
+              Text {
+                visible: searchInput.text.length === 0
+                text: launcher.placeholders[launcher.mode]
+                color: Qt.alpha(launcher.colText, 0.6)
+                font: searchInput.font
+                anchors.verticalCenter: parent.verticalCenter
+              }
+            }
+          }
+        }
+
+        // ordenação (direita) — só no modo Apps
+        Item {
+          Layout.fillWidth: true
+          Layout.preferredWidth: 1
+          Layout.minimumWidth: sortRow.implicitWidth + 8
+          implicitHeight: 40
+
+          Rectangle {
+            visible: launcher.mode === "drun"
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: sortRow.implicitWidth + 8
+            height: 38
+            radius: 19
+            color: launcher.colPill
+
+            Row {
+              id: sortRow
+              anchors.centerIn: parent
+              spacing: 4
+
+              Repeater {
+                model: launcher.sortOptions
+
+                Rectangle {
+                  required property var modelData
+
+                  width: chipLabel.implicitWidth + 28
+                  height: 30
+                  radius: 15
+                  color: launcher.sortMode === modelData.id
+                    ? launcher.colAccent
+                    : "transparent"
+
+                  Text {
+                    id: chipLabel
+                    anchors.centerIn: parent
+                    text: modelData.label
+                    font.family: launcher.nerdFont
+                    font.pixelSize: 12
+                    color: launcher.sortMode === modelData.id
+                      ? Colors.md3.on_primary
+                      : Qt.alpha(launcher.colText, 0.85)
+                  }
+
+                  MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                      launcher.setSortMode(modelData.id);
+                      searchInput.forceActiveFocus();
+                    }
+                  }
+                }
               }
             }
           }
@@ -526,93 +667,119 @@ PanelWindow {
 
       // ---- diretório atual (só no modo Files) ----
       Text {
-        visible: false
+        visible: launcher.mode === "files"
         Layout.fillWidth: true
-        text: "Diretório atual: " + launcher.currentDir
+        horizontalAlignment: Text.AlignHCenter
+        text: launcher.currentDir
         elide: Text.ElideMiddle
         color: launcher.colMuted
         font.family: launcher.nerdFont
         font.pixelSize: 11
       }
 
-      // ---- lista de resultados ----
-      ListView {
-        id: resultsList
+      // ---- grade de resultados ----
+      GridView {
+        id: resultsGrid
 
         Layout.fillWidth: true
-        Layout.preferredHeight: Math.min(
-          Math.max(launcher.results.length, 1) * 50,
-          410
-        )
+        Layout.fillHeight: true
+        Layout.topMargin: 6
 
+        readonly property int columns: Math.max(4, Math.floor(width / 150))
+
+        cellWidth: Math.floor(width / columns)
+        cellHeight: 124
         clip: true
-        spacing: 1
         model: launcher.results
         currentIndex: 0
+        boundsBehavior: Flickable.StopAtBounds
 
         // scroll acompanha a seleção feita via teclado
-        highlightMoveDuration: 80
-        onCurrentIndexChanged: resultsList.positionViewAtIndex(
-          resultsList.currentIndex, ListView.Contain
+        onCurrentIndexChanged: resultsGrid.positionViewAtIndex(
+          resultsGrid.currentIndex, GridView.Contain
         )
 
-        delegate: Rectangle {
-          id: row
+        // clique no espaço vazio entre os itens também fecha
+        MouseArea {
+          z: -1
+          width: resultsGrid.width
+          height: Math.max(resultsGrid.contentHeight, resultsGrid.height)
+          onClicked: launcher.closeLauncher()
+        }
+
+        delegate: Item {
+          id: cell
 
           required property var modelData
           required property int index
 
-          width: resultsList.width
-          height: 48
-          radius: 9
-          color: index === resultsList.currentIndex
-            ? launcher.colAccent
-            : "transparent"
+          readonly property bool selected: index === resultsGrid.currentIndex
 
-          RowLayout {
+          width: resultsGrid.cellWidth
+          height: resultsGrid.cellHeight
+
+          Rectangle {
+            anchors.fill: parent
+            anchors.margins: 4
+            radius: 16
+            color: cell.selected ? Qt.alpha(launcher.colAccent, 0.30) : "transparent"
+            border.width: cell.selected ? 1 : 0
+            border.color: Qt.alpha(launcher.colAccent, 0.80)
+          }
+
+          ColumnLayout {
             anchors {
               fill: parent
-              leftMargin: 10
-              rightMargin: 10
+              margins: 10
             }
-            spacing: 15
+            spacing: 8
 
-            IconImage {
-              visible: !!row.modelData.iconSource
-              source: row.modelData.iconSource || ""
-              implicitSize: 26
-              Layout.preferredWidth: 26
-              Layout.preferredHeight: 26
-            }
+            Item {
+              Layout.alignment: Qt.AlignHCenter
+              Layout.preferredWidth: 60
+              Layout.preferredHeight: 60
 
-            Text {
-              visible: !row.modelData.iconSource
-              text: row.modelData.glyph || ""
-              font.family: launcher.nerdFont
-              font.pixelSize: 17
-              color: index === resultsList.currentIndex
-                ? Colors.md3.on_primary
-                : launcher.colText
-              Layout.preferredWidth: 26
-              horizontalAlignment: Text.AlignHCenter
+              IconImage {
+                anchors.fill: parent
+                visible: !!cell.modelData.iconSource
+                source: cell.modelData.iconSource || ""
+                implicitSize: 60
+              }
+
+              Text {
+                anchors.centerIn: parent
+                visible: !cell.modelData.iconSource
+                text: cell.modelData.glyph || ""
+                font.family: launcher.nerdFont
+                font.pixelSize: 38
+                color: launcher.colText
+              }
             }
 
             Text {
               Layout.fillWidth: true
-              text: row.modelData.label
+              Layout.fillHeight: true
+              text: cell.modelData.label
+              horizontalAlignment: Text.AlignHCenter
+              verticalAlignment: Text.AlignTop
+              wrapMode: Text.Wrap
+              maximumLineCount: 2
               elide: Text.ElideRight
               font.family: launcher.nerdFont
-              font.pixelSize: 14
-              color: index === resultsList.currentIndex
-                ? Colors.md3.on_primary
-                : launcher.colText
+              font.pixelSize: 13
+              color: launcher.colText
             }
           }
 
           MouseArea {
             anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            // onPositionChanged (e não onEntered) pra o scroll não roubar
+            // a seleção quando a lista se mexe debaixo do mouse parado
+            onPositionChanged: resultsGrid.currentIndex = cell.index
             onClicked: {
-              resultsList.currentIndex = row.index;
+              resultsGrid.currentIndex = cell.index;
               launcher.activateCurrent();
             }
           }
@@ -622,13 +789,12 @@ PanelWindow {
       Text {
         visible: launcher.results.length === 0
         Layout.fillWidth: true
-        Layout.topMargin: 6
         Layout.bottomMargin: 6
         horizontalAlignment: Text.AlignHCenter
         text: "Nenhum resultado"
         color: launcher.colMuted
         font.family: launcher.nerdFont
-        font.pixelSize: 12
+        font.pixelSize: 13
       }
     }
   }

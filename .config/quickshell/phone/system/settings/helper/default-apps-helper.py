@@ -56,6 +56,12 @@ APP_DIRS = [
     (Path.home() / ".local/share/applications", "user"),
 ]
 
+# Honor the active environment's application search path (notably NixOS).
+for data_dir in os.environ.get("XDG_DATA_DIRS", "").split(os.pathsep):
+    applications = Path(data_dir) / "applications"
+    if data_dir and applications not in {root for root, _ in APP_DIRS}:
+        APP_DIRS.append((applications, "system"))
+
 
 def run(args: list[str]) -> str:
     try:
@@ -92,7 +98,7 @@ def read_desktop(path: Path, root: Path, source: str) -> dict | None:
     elif ".appimage" in exec_line.lower() or str(Path.home() / "Applications") in exec_line:
         origin = "AppImage"
     elif source == "system":
-        origin = "Pacman"
+        origin = "System"
     else:
         origin = "Local"
 
@@ -141,9 +147,11 @@ def installed_apps(include_paths: bool = False) -> list[dict]:
             app["priority"] = -1
             apps[app["id"]] = app
 
-    foreign = {line.split()[0] for line in run(["pacman", "-Qm"]).splitlines() if line.split()}
+    has_pacman = shutil.which("pacman") is not None
+    foreign = ({line.split()[0] for line in run(["pacman", "-Qm"]).splitlines() if line.split()}
+               if has_pacman else set())
     owners: dict[str, str] = {}
-    if system_paths:
+    if system_paths and has_pacman:
         output = run(["pacman", "-Qo", *map(str, system_paths)])
         for line in output.splitlines():
             match = re.match(r"(.+?) is owned by ([^ ]+) ([^ ]+)$", line)
@@ -155,7 +163,7 @@ def installed_apps(include_paths: bool = False) -> list[dict]:
         if desktop_app_id in flatpak_ids:
             app["origin"] = "Flatpak"
             app["package"] = desktop_app_id
-        if app["origin"] == "Pacman":
+        if app["origin"] == "System" and has_pacman:
             owner = owners.get(app["path"], "")
             app["package"] = owner
             if owner in foreign:

@@ -73,7 +73,7 @@ Scope {
     { l: "WM",      v: sysInfo.wm || "--" },
     { l: "CPU",     v: sysInfo.cpu || "--" },
     { l: "Uptime",  v: sysInfo.uptime ? fmtUptime(sysInfo.uptime) : "--" },
-    { l: "Pacotes", v: sysInfo.pkgs ? sysInfo.pkgs + " (pacman)" : "--" }
+    { l: sysInfo.packageLabel || "Pacotes", v: sysInfo.pkgs ? sysInfo.pkgs + " (pacman)" : "--" }
   ]
 
   Process {
@@ -86,11 +86,12 @@ Scope {
       echo "user=$USER"
       echo "host=$(cat /etc/hostname 2>/dev/null || uname -n)"
       echo "os=$PRETTY_NAME"
+      [ -e /etc/NIXOS ] && echo "nixos=1"
       echo "kernel=$(uname -r)"
       echo "cpu=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | sed 's/(R)//g; s/(TM)//g; s/ CPU//; s/@.*//; s/^ *//; s/ *$//')"
       echo "mem=$(awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END{print t, t-a}' /proc/meminfo)"
       echo "uptime=$(cut -d' ' -f1 /proc/uptime)"
-      echo "pkgs=$(pacman -Qq 2>/dev/null | wc -l)"
+      if command -v pacman >/dev/null 2>&1; then echo "pkgs=$(pacman -Qq 2>/dev/null | wc -l)"; fi
     `]
 
     stdout: StdioCollector {
@@ -113,7 +114,10 @@ Scope {
           os: out.os || "",
           kernel: out.kernel || "",
           cpu: out.cpu || "",
-          wm: Quickshell.env("XDG_CURRENT_DESKTOP") || "Hyprland",
+          wm: (Quickshell.env("NIRI_SOCKET") || "") !== ""
+            ? "Niri"
+            : (Quickshell.env("XDG_CURRENT_DESKTOP") || "Wayland"),
+          packageLabel: out.nixos === "1" ? "Pacotes Nix" : "Pacotes",
           uptime: parseFloat(out.uptime) || 0,
           pkgs: parseInt(out.pkgs) || 0,
           memTotal: parseFloat(mem[0]) || 0,

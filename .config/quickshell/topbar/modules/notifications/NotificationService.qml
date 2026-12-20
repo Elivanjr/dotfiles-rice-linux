@@ -39,6 +39,7 @@ Singleton {
     keepOnReload: false
     bodySupported: true
     bodyMarkupSupported: true
+    bodyImagesSupported: true
     imageSupported: true
     actionsSupported: true
     persistenceSupported: true
@@ -56,6 +57,7 @@ Singleton {
         summary: notification.summary || "",
         body: notification.body || "",
         appIcon: notification.appIcon || "",
+        desktopEntry: notification.desktopEntry || "",
         image: notification.image || "",
         urgency: notification.urgency,
         time: new Date().toLocaleTimeString(Qt.locale(), "HH:mm")
@@ -117,6 +119,7 @@ Singleton {
       summary: n.summary || "",
       body: n.body || "",
       appIcon: n.appIcon || "",
+      desktopEntry: n.desktopEntry || "",
       image: n.image || "",
       urgency: n.urgency
     }));

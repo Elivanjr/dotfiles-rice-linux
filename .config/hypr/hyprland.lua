@@ -52,4 +52,5 @@ if variables.dynamic_workspace_themes then
 	require("workspaces.workspace-themes")
 end
 
-
+-- Teste
+require("rules.steam-window-debug")

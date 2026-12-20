@@ -48,7 +48,7 @@ PanelWindow {
     Quickshell.env("USER") || "biscoito"
   property string systemName: "CachyOS (Linux)"
   property string wmName:
-    Quickshell.env("XDG_CURRENT_DESKTOP") || "Hyprland"
+  Quickshell.env("XDG_CURRENT_DESKTOP") || ((Quickshell.env("NIRI_SOCKET") || "") !== "" ? "Niri" : "Hyprland")
   property string weaknessText: "Tsunderes"
   property string focusText: "Coding"
   property string quoteText: "I'm on it"
@@ -58,7 +58,7 @@ PanelWindow {
     "file:///var/lib/AccountsService/icons/" + userName
 
   // true = usa o ícone real do app dentro do quadradinho colorido
-  property bool useAppIcons: false
+  property bool useAppIcons: true
 
   // fontes
   readonly property string fontHand: "Caveat"
@@ -421,7 +421,7 @@ PanelWindow {
   // ESTILO DOS QUADRADINHOS DAS NOTIFICAÇÕES
   // ================================================================
 
-  function resolveIcon(icon) {
+  function resolveIcon(icon, desktopEntry) {
     if (!icon || icon === "")
       return "";
 
@@ -437,7 +437,13 @@ PanelWindow {
     if (icon.startsWith("/"))
       return "file://" + icon;
 
-    return Quickshell.iconPath(icon, "");
+    const resolved = Quickshell.iconPath(icon, "");
+    if (resolved !== "") return resolved;
+
+    if (desktopEntry && desktopEntry !== "" && desktopEntry !== icon)
+      return Quickshell.iconPath(desktopEntry, "");
+
+    return "";
   }
 
   function styleFor(n) {
@@ -448,23 +454,23 @@ PanelWindow {
     const m = Colors.md3;
 
     if (/download|baixad/.test(t))
-      return { glyph: "download", bg: m.source_color, fg: m.surface };
+      return { glyph: "download", bg: m.secondary, fg: m.on_secondary };
 
     if (/atualiza|update|upgrade|pacman|paru|yay/.test(t))
-      return { glyph: "refresh", bg: m.error, fg: m.surface };
+      return { glyph: "refresh", bg: m.error, fg: m.on_error };
 
     if (/calend|agenda|evento|aula/.test(t))
       return {
         glyph: "calendar",
         bg: Qt.darker(m.primary, 1.35),
-        fg: m.surface
+        fg: m.on_primary
       };
 
     if (/brave|chrome|firefox|navegador|browser/.test(t))
       return {
         glyph: "shield",
-        bg: Qt.darker(m.source_color, 1.35),
-        fg: m.surface
+        bg: Qt.darker(m.primary, 1.35),
+        fg: m.on_primary
       };
 
     if (/ollama|info/.test(t))
@@ -1069,8 +1075,8 @@ PanelWindow {
           notifCenter.styleFor(modelData)
 
         readonly property string realIcon:
-          notifCenter.resolveIcon(modelData.image)
-          || notifCenter.resolveIcon(modelData.appIcon)
+          notifCenter.resolveIcon(modelData.image, modelData.desktopEntry)
+          || notifCenter.resolveIcon(modelData.appIcon, modelData.desktopEntry)
 
         readonly property bool showReal:
           notifCenter.useAppIcons && realIcon !== ""

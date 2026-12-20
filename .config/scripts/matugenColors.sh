@@ -27,3 +27,5 @@ kitty @ set-colors -a ~/.config/kitty/theme.conf 2>/dev/null || true
 
 pkill swaync
 swaync &
+
+bash ~/.config/quickshell/topbar/scripts/configurar-gtk-matugen.sh --apply

@@ -165,8 +165,10 @@ Scope {
   readonly property string receiveScript: `
     dir=$(xdg-user-dir DOWNLOAD 2>/dev/null); [ -n "$dir" ] || dir="$HOME/Downloads"
     dir="$dir/Bluetooth"; mkdir -p "$dir" || { echo "err|Não consegui criar $dir"; exit 1; }
-    obx=""; for c in /usr/lib/bluetooth/obexd /usr/libexec/bluetooth/obexd; do [ -x "$c" ] && { obx="$c"; break; }; done
-    [ -n "$obx" ] || obx=$(command -v obexd)
+    obx=$(command -v obexd 2>/dev/null)
+    if [ -z "$obx" ]; then
+      for c in /usr/lib/bluetooth/obexd /usr/libexec/bluetooth/obexd; do [ -x "$c" ] && { obx="$c"; break; }; done
+    fi
     [ -n "$obx" ] || { echo "err|obexd não encontrado (instale bluez-obex)"; exit 1; }
     systemctl --user stop obex.service >/dev/null 2>&1
     bluetoothctl pairable on >/dev/null 2>&1; bluetoothctl discoverable-timeout 0 >/dev/null 2>&1; bluetoothctl discoverable on >/dev/null 2>&1
